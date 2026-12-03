@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: creativa-postgres
+    environment:
+      POSTGRES_USER: creativa
+      POSTGRES_PASSWORD: creativa
+      POSTGRES_DB: creativa
+    ports:
+      - "54329:5432"
+    volumes:
+      - creativa_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U creativa -d creativa"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  creativa_pg:
