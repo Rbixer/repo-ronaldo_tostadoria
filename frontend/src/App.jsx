@@ -3,7 +3,9 @@ import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { api, getStoredUser, getToken, setSession } from './lib/api';
 import { Ajustes } from './pages/Ajustes';
+import { Analisis } from './pages/Analisis';
 import { Calidad } from './pages/Calidad';
+import { ClientePerfil } from './pages/ClientePerfil';
 import { Clientes } from './pages/Clientes';
 import { Costos } from './pages/Costos';
 import { Dashboard } from './pages/Dashboard';
@@ -15,6 +17,7 @@ import { Login } from './pages/Login';
 import { Maquila } from './pages/Maquila';
 import { Planillas } from './pages/Planillas';
 import { Reportes } from './pages/Reportes';
+import { TrabajadorPerfil } from './pages/TrabajadorPerfil';
 import { Tostado } from './pages/Tostado';
 import { Usuarios } from './pages/Usuarios';
 import { Ventas } from './pages/Ventas';
@@ -66,11 +69,14 @@ export default function App() {
         <Route path="/maquila" element={<Guard user={user} module="maquila"><Maquila notify={notify} user={user} /></Guard>} />
         <Route path="/calidad" element={<Guard user={user} module="calidad"><Calidad notify={notify} /></Guard>} />
         <Route path="/clientes" element={<Guard user={user} module="clientes"><Clientes notify={notify} /></Guard>} />
+        <Route path="/clientes/:id" element={<Guard user={user} module="clientes"><ClientePerfil /></Guard>} />
         <Route path="/empaque" element={<Guard user={user} module="empaque"><Empaque notify={notify} /></Guard>} />
         <Route path="/ventas" element={<Guard user={user} module="ventas"><Ventas notify={notify} /></Guard>} />
         <Route path="/reportes" element={<Guard user={user} module="reportes"><Reportes /></Guard>} />
+        <Route path="/analisis" element={<Guard user={user} module="analisis"><Analisis /></Guard>} />
         <Route path="/costos" element={<Guard user={user} module="costos"><Costos notify={notify} /></Guard>} />
         <Route path="/planillas" element={<Guard user={user} module="planillas"><Planillas notify={notify} /></Guard>} />
+        <Route path="/planillas/:id" element={<Guard user={user} module="planillas"><TrabajadorPerfil /></Guard>} />
         <Route path="/usuarios" element={<Guard user={user} module="usuarios"><Usuarios notify={notify} /></Guard>} />
         <Route path="/ajustes" element={<Guard user={user} module="ajustes"><Ajustes notify={notify} /></Guard>} />
         <Route path="*" element={<Navigate to="/" replace />} />

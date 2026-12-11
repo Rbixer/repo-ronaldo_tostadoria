@@ -19,6 +19,7 @@ const NAV = [
   ] },
   { section: 'Casa', items: [
     { to: '/reportes', label: 'Reportes', module: 'reportes', icon: 'chart' },
+    { to: '/analisis', label: 'Análisis', module: 'analisis', icon: 'chart' },
     { to: '/costos', label: 'Costos', module: 'costos', icon: 'cost' },
     { to: '/planillas', label: 'Planillas', module: 'planillas', icon: 'pay' },
     { to: '/usuarios', label: 'Usuarios', module: 'usuarios', icon: 'people' },
@@ -44,7 +45,7 @@ function Icon({ name }) {
     gear: 'M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM12 4v2M12 18v2M4 12H2M22 12h-2M6.2 6.2 4.8 4.8M19.2 19.2l-1.4-1.4M17.8 6.2l1.4-1.4M4.8 19.2l1.4-1.4',
   };
   return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={paths[name]} />
     </svg>
   );
@@ -55,47 +56,44 @@ export function Layout({ user, onLogout, children }) {
   const allowed = (item) => !item.module || user.modules?.includes(item.module);
 
   return (
-    <div className="min-h-screen bg-canvas lg:grid lg:grid-cols-[248px_1fr]">
-      <aside className="flex flex-col bg-pine text-white lg:sticky lg:top-0 lg:h-screen">
-        <div className="flex items-center gap-3 px-5 pb-2 pt-5">
-          <img src="/brand/logo-gold.png" alt="Creativa Coffee Roasters" className="h-11 w-auto" />
+    <div className="min-h-screen bg-gray-100 lg:grid lg:grid-cols-[16rem_1fr]">
+      <aside className="flex flex-col bg-white shadow-lg lg:sticky lg:top-0 lg:h-screen">
+        <div className="border-b border-gray-200 px-6 py-5">
+          <img src="/brand/logo-green.png" alt="Creativa Coffee Roasters" className="mx-auto h-20 w-auto object-contain" />
+          <p className="mt-2 text-center text-xs text-gray-600">Sistema de la tostaduría</p>
         </div>
-        <p className="px-5 pb-4 text-xs text-white/55">Tostaduría</p>
-        <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
+        <div className="border-b border-gray-200 bg-gray-50 px-4 py-3">
+          <p className="truncate text-sm font-medium text-gray-900">{user.full_name}</p>
+          <p className="text-xs capitalize text-gray-600">{user.role}</p>
+        </div>
+        <nav className="flex-1 space-y-4 overflow-y-auto p-4">
           {NAV.map((group) => {
             const items = group.items.filter(allowed);
             if (!items.length) return null;
             return (
-              <div key={group.section}>
-                <p className="px-3 text-[11px] font-medium text-white/40">{group.section}</p>
-                <div className="mt-1 space-y-0.5">
-                  {items.map((item) => (
-                    <NavLink
-                      key={item.to}
-                      to={item.to}
-                      end={item.end}
-                      className={({ isActive }) => `flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm ${isActive ? 'bg-white text-pine' : 'text-white/75 hover:bg-white/10 hover:text-white'}`}
-                    >
-                      <Icon name={item.icon} />
-                      {item.label}
-                    </NavLink>
-                  ))}
-                </div>
+              <div key={group.section} className="space-y-1">
+                {items.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.end}
+                    className={({ isActive }) => `flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${isActive ? 'bg-pine text-white shadow-md' : 'text-gray-700 hover:bg-[#eef4ef] hover:text-pine'}`}
+                  >
+                    <Icon name={item.icon} />
+                    {item.label}
+                  </NavLink>
+                ))}
               </div>
             );
           })}
         </nav>
-        <div className="border-t border-white/10 p-3">
-          <div className="rounded-xl px-2 py-2">
-            <p className="truncate text-sm font-medium">{user.full_name}</p>
-            <p className="mt-0.5 text-xs capitalize text-white/55">{user.role}</p>
-          </div>
-          <button type="button" className="mt-1 w-full rounded-xl px-3 py-2 text-left text-sm text-white/75 hover:bg-white/10 hover:text-white" onClick={() => { onLogout(); navigate('/login'); }}>
+        <div className="border-t border-gray-200 p-4">
+          <button type="button" className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium text-red-600 hover:bg-red-50" onClick={() => { onLogout(); navigate('/login'); }}>
             Cerrar sesión
           </button>
         </div>
       </aside>
-      <main className="min-w-0 px-4 py-6 md:px-8 md:py-8">{children}</main>
+      <main className="min-w-0 p-6">{children}</main>
     </div>
   );
 }

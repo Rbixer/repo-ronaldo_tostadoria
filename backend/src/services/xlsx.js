@@ -1,10 +1,6 @@
 import ExcelJS from 'exceljs';
 
-export async function buildXlsx({ title, sheetName, columns, rows }) {
-  const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'Creativa Coffee Roasters';
-  workbook.created = new Date();
-  const sheet = workbook.addWorksheet((sheetName || title).slice(0, 31));
+function fillSheet(sheet, title, columns, rows) {
   sheet.mergeCells(1, 1, 1, Math.max(columns.length, 1));
   const brand = sheet.getCell(1, 1);
   brand.value = 'CREATIVA COFFEE ROASTERS';
@@ -37,11 +33,22 @@ export async function buildXlsx({ title, sheetName, columns, rows }) {
   });
 
   sheet.columns = columns.map((column) => ({ width: column.width || 18 }));
-  sheet.autoFilter = {
-    from: { row: 4, column: 1 },
-    to: { row: 4, column: columns.length },
-  };
-  sheet.views = [{ state: 'frozen', ySplit: 4 }];
+  if (columns.length) {
+    sheet.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4, column: columns.length } };
+    sheet.views = [{ state: 'frozen', ySplit: 4 }];
+  }
+  return sheet;
+}
+
+export async function buildXlsx({ title, sheetName, columns, rows, sheets }) {
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'Creativa Coffee Roasters';
+  workbook.created = new Date();
+  const pages = sheets?.length ? sheets : [{ title, sheetName, columns, rows }];
+  for (const page of pages) {
+    const sheet = workbook.addWorksheet((page.sheetName || page.title || title).slice(0, 31));
+    fillSheet(sheet, page.title || title, page.columns, page.rows);
+  }
   const buffer = await workbook.xlsx.writeBuffer();
   return Buffer.from(buffer);
 }

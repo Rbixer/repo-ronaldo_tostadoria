@@ -28,7 +28,76 @@ function paintHeader(doc, title, subtitle) {
   doc.fillColor('#2D190F');
 }
 
-export function buildPdf({ title, subtitle, meta = [], table, note }) {
+function drawTable(doc, drawPageChrome, table) {
+  if (!table?.columns?.length) return;
+  const columns = table.columns;
+  const usable = 532;
+  const widths = columns.map((column) => column.width || usable / columns.length);
+  const scale = usable / widths.reduce((sum, width) => sum + width, 0);
+  const finalWidths = widths.map((width) => width * scale);
+
+  const drawRow = (values, header = false) => {
+    const height = header ? 22 : 20;
+    if (doc.y + height > 730) {
+      doc.addPage();
+      drawPageChrome();
+      doc.y = 118;
+    }
+    const y = doc.y;
+    let x = 40;
+    if (header) doc.rect(40, y, 532, height).fill('#1E3527');
+    values.forEach((value, index) => {
+      doc
+        .font(header ? 'Helvetica-Bold' : 'Helvetica')
+        .fontSize(8)
+        .fillColor(header ? '#EDDAB2' : '#2D190F')
+        .text(String(value ?? ''), x + 4, y + 6, { width: finalWidths[index] - 8, ellipsis: true, lineBreak: false });
+      x += finalWidths[index];
+    });
+    doc.y = y + height;
+    if (!header) {
+      doc.moveTo(40, doc.y).lineTo(572, doc.y).strokeColor('#EADCC4').lineWidth(0.4).stroke();
+    }
+  };
+
+  drawRow(columns.map((column) => column.header), true);
+  for (const row of table.rows) drawRow(columns.map((column) => row[column.key]));
+  if (!table.rows.length) {
+    doc.moveDown(0.4).font('Helvetica').fontSize(10).fillColor('#6A6A44').text('Sin registros en este apartado.');
+  }
+}
+
+function drawKpis(doc, drawPageChrome, kpis) {
+  const boxW = 128;
+  const boxH = 52;
+  const gap = 6;
+  for (let index = 0; index < kpis.length; index += 4) {
+    if (doc.y + boxH > 730) {
+      doc.addPage();
+      drawPageChrome();
+      doc.y = 118;
+    }
+    const y = doc.y;
+    kpis.slice(index, index + 4).forEach((item, offset) => {
+      const x = 40 + offset * (boxW + gap);
+      doc.save();
+      doc.roundedRect(x, y, boxW, boxH, 4).lineWidth(0.6).strokeColor('#E4DDD2').stroke();
+      doc.rect(x, y, boxW, 3).fill('#1E3527');
+      doc.fillColor('#6A6A44').font('Helvetica').fontSize(7).text(item.label, x + 8, y + 10, { width: boxW - 16, lineBreak: false });
+      doc.fillColor('#1C1612').font('Helvetica-Bold').fontSize(11).text(String(item.value), x + 8, y + 26, { width: boxW - 16, lineBreak: false });
+      doc.restore();
+    });
+    doc.y = y + boxH + 10;
+  }
+}
+
+function drawPair(doc, x, y, pair) {
+  const [label, value] = pair;
+  doc.font('Helvetica').fontSize(8).fillColor('#6A6A44').text(String(label || ''), x, y, { width: 250, lineBreak: false });
+  doc.font('Helvetica-Bold').fontSize(11).fillColor('#1C1612').text(String(value ?? '—'), x, y + 14, { width: 250, lineBreak: false });
+}
+
+export function buildPdf({ title, subtitle, meta = [], table, note, kpis = [], sections = [] }) {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: 'LETTER', margin: 40, bufferPages: true });
     const chunks = [];
@@ -72,43 +141,22 @@ export function buildPdf({ title, subtitle, meta = [], table, note }) {
       doc.y = noteY + noteHeight + 14;
     }
 
-    if (table?.columns?.length) {
-      const columns = table.columns;
-      const usable = 532;
-      const widths = columns.map((column) => column.width || usable / columns.length);
-      const scale = usable / widths.reduce((sum, width) => sum + width, 0);
-      const finalWidths = widths.map((width) => width * scale);
+    if (kpis.length) drawKpis(doc, drawPageChrome, kpis);
 
-      const drawRow = (values, header = false) => {
-        const height = header ? 22 : 20;
-        if (doc.y + height > 730) {
+    if (sections.length) {
+      for (const section of sections) {
+        if (doc.y + 46 > 730) {
           doc.addPage();
           drawPageChrome();
+          doc.y = 118;
         }
-        const y = doc.y;
-        let x = 40;
-        if (header) doc.rect(40, y, 532, height).fill('#1E3527');
-        values.forEach((value, index) => {
-          doc
-            .font(header ? 'Helvetica-Bold' : 'Helvetica')
-            .fontSize(header ? 8 : 8.5)
-            .fillColor(header ? '#EDDAB2' : '#2D190F')
-            .text(String(value ?? ''), x + 4, y + 6, { width: finalWidths[index] - 8, ellipsis: true });
-          x += finalWidths[index];
-        });
-        doc.y = y + height;
-        if (!header) {
-          doc.moveTo(40, doc.y).lineTo(572, doc.y).strokeColor('#EADCC4').lineWidth(0.4).stroke();
-        }
-      };
-
-      drawRow(columns.map((column) => column.header), true);
-      for (const row of table.rows) {
-        drawRow(columns.map((column) => row[column.key]));
+        doc.moveDown(0.4).fillColor('#1E3527').font('Helvetica-Bold').fontSize(12).text(section.title, 40, doc.y, { width: 532 });
+        doc.moveDown(0.3);
+        drawTable(doc, drawPageChrome, { columns: section.columns, rows: section.rows });
+        doc.moveDown(0.4);
       }
-      if (!table.rows.length) {
-        doc.moveDown(0.6).font('Helvetica').fontSize(10).fillColor('#6A6A44').text('Sin registros para este reporte.');
-      }
+    } else if (table?.columns?.length) {
+      drawTable(doc, drawPageChrome, table);
     }
 
     const range = doc.bufferedPageRange();

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { allow, requireAuth, signUser } from './auth.js';
 import { getPool, withTx } from './db.js';
 import {
+  analysis,
   annulIntake,
   authenticate,
   createClient,
@@ -14,8 +15,10 @@ import {
   createRoast,
   createSale,
   createUser,
+  clientProfile,
   dashboard,
   deleteCost,
+  employeeProfile,
   getIntake,
   getSale,
   getSettings,
@@ -90,6 +93,10 @@ api.get('/dashboard', asyncRoute(async (req, res) => {
   res.json(await dashboard(getPool()));
 }));
 
+api.get('/analysis', allow('analisis'), asyncRoute(async (req, res) => {
+  res.json(await analysis(getPool(), req.query));
+}));
+
 api.get('/settings', asyncRoute(async (req, res) => res.json(await getSettings(getPool()))));
 api.patch('/settings', allow('ajustes'), asyncRoute(async (req, res) => {
   res.json(await withTx((db) => updateSettings(db, req.body)));
@@ -121,6 +128,9 @@ api.get('/clients', allow('clientes', 'ventas', 'ingreso'), asyncRoute(async (re
 }));
 api.post('/clients', allow('clientes'), asyncRoute(async (req, res) => {
   res.status(201).json(await withTx((db) => createClient(db, req.body)));
+}));
+api.get('/clients/:id/profile', allow('clientes', 'ventas'), asyncRoute(async (req, res) => {
+  res.json(await clientProfile(getPool(), req.params.id));
 }));
 api.patch('/clients/:id', allow('clientes'), asyncRoute(async (req, res) => {
   res.json(await withTx((db) => updateClient(db, req.params.id, req.body)));
@@ -182,6 +192,9 @@ api.delete('/costs/:id', allow('costos'), asyncRoute(async (req, res) => {
 api.get('/employees', allow('planillas'), asyncRoute(async (req, res) => res.json(await listEmployees(getPool()))));
 api.post('/employees', allow('planillas'), asyncRoute(async (req, res) => {
   res.status(201).json(await withTx((db) => createEmployee(db, req.body)));
+}));
+api.get('/employees/:id/profile', allow('planillas'), asyncRoute(async (req, res) => {
+  res.json(await employeeProfile(getPool(), req.params.id));
 }));
 api.patch('/employees/:id', allow('planillas'), asyncRoute(async (req, res) => {
   res.json(await withTx((db) => updateEmployee(db, req.params.id, req.body)));
@@ -363,6 +376,80 @@ api.get('/exports/sales/:id', allow('ventas'), asyncRoute(async (req, res) => {
     { header: 'Precio lb', key: 'precio', width: 12, money: true },
     { header: 'Total', key: 'total', width: 14, money: true },
   ], rows, `Cliente: ${sale.client_name}. Empaque: ${sale.packaging_notes || '—'}. Total ${formatMoney(sale.subtotal)}.`);
+}));
+
+const STAGE_LABEL = {
+  pergamino: 'Pergamino',
+  trilla: 'Trilla',
+  tostado: 'Tostado',
+  almacenamiento: 'Almacenamiento',
+};
+
+api.get('/exports/analysis', allow('analisis'), asyncRoute(async (req, res) => {
+  const report = await analysis(getPool(), req.query);
+  const k = report.kpis;
+  const stamp = `${report.period.from}_${report.period.to}`;
+  const periodLabel = `${formatDate(report.period.from)} al ${formatDate(report.period.to)}`;
+  const dash = '—';
+  const resumeRows = [
+    { indicador: 'Ingresos', valor: String(k.intakes) },
+    { indicador: 'Café neto', valor: `${formatQty(k.net_qq, 3)} qq` },
+    { indicador: 'Maquila', valor: `${formatQty(k.maquila_qq, 3)} qq` },
+    { indicador: 'Propio', valor: `${formatQty(k.propio_qq, 3)} qq` },
+    { indicador: 'Humedad promedio de ingreso', valor: k.moisture == null ? dash : `${formatQty(k.moisture, 2)} %` },
+    { indicador: 'Tuestes', valor: String(k.roasts) },
+    { indicador: 'Rendimiento de tueste', valor: `${formatQty(k.yield, 2)} %` },
+    { indicador: 'Merma de tueste', valor: `${formatQty(k.loss_lb, 2)} lb` },
+    { indicador: 'Órdenes', valor: String(k.orders) },
+    { indicador: 'Ventas', valor: formatMoney(k.sales) },
+    { indicador: 'Costos del periodo', valor: formatMoney(k.costs) },
+    { indicador: 'Ventas menos costos', valor: formatMoney(k.margin) },
+    { indicador: 'Planilla bruta', valor: formatMoney(k.payroll_gross) },
+    { indicador: 'IGSS laboral', valor: formatMoney(k.payroll_igss) },
+    { indicador: 'Líquido de planilla', valor: formatMoney(k.payroll_net) },
+    { indicador: 'Análisis de calidad', valor: String(k.quality_n) },
+    { indicador: 'Calidad promedio', valor: k.quality == null ? dash : `${formatQty(k.quality, 2)} %` },
+    { indicador: 'Puntaje de taza', valor: k.cupping == null ? dash : formatQty(k.cupping, 2) },
+    { indicador: 'Fórmulas', valor: String(k.formulas) },
+    { indicador: 'Fórmulas abiertas', valor: String(k.formulas_open) },
+    { indicador: 'Fórmulas fuera de 48 h', valor: String(k.formulas_overdue) },
+    { indicador: 'Existencia disponible', valor: `${formatQty(report.stock.available_qq, 3)} qq` },
+  ];
+  if (req.query.format === 'xlsx') {
+    sendFile(res, await buildXlsx({
+      title: 'Análisis y estadísticas',
+      sheets: [
+        { sheetName: 'Resumen', title: `Análisis ${periodLabel}`, columns: [{ header: 'Indicador', key: 'indicador', width: 36 }, { header: 'Valor', key: 'valor', width: 24 }], rows: resumeRows },
+        { sheetName: 'Movimiento', title: 'Café ingresado', columns: [{ header: 'Fecha', key: 'label', width: 14 }, { header: 'Quintales', key: 'net_qq', width: 16, qty: true }], rows: report.series.map((row) => ({ label: row.label, net_qq: Number(row.net_qq) })) },
+        { sheetName: 'Variedades', title: 'Variedades ingresadas', columns: [{ header: 'Variedad', key: 'name', width: 24 }, { header: 'Ingresos', key: 'n', width: 14 }, { header: 'Quintales', key: 'net_qq', width: 16, qty: true }], rows: report.varieties },
+        { sheetName: 'Clientes', title: 'Ventas por cliente', columns: [{ header: 'Cliente', key: 'name', width: 28 }, { header: 'Órdenes', key: 'n', width: 12 }, { header: 'Total', key: 'total', width: 16, money: true }], rows: report.clients },
+        { sheetName: 'Existencias', title: 'Existencia al generar el informe', columns: [{ header: 'Etapa', key: 'etapa', width: 22 }, { header: 'Disponible qq', key: 'available_qq', width: 18, qty: true }, { header: 'Disponible lb', key: 'available_lb', width: 18, qty: true }], rows: report.stages.map((row) => ({ etapa: STAGE_LABEL[row.stage] || row.stage, available_qq: row.available_qq, available_lb: row.available_lb })) },
+      ],
+    }), `analisis-${stamp}.xlsx`, XLSX);
+    return;
+  }
+  sendFile(res, await buildPdf({
+    title: 'Análisis y estadísticas',
+    subtitle: periodLabel,
+    note: 'Costos y planilla cubren los meses calendario que toca el periodo. La existencia por etapa es la disponible al generar el informe.',
+    kpis: [
+      { label: 'Café ingresado', value: `${formatQty(k.net_qq, 3)} qq` },
+      { label: 'Maquila', value: `${formatQty(k.maquila_qq, 3)} qq` },
+      { label: 'Propio', value: `${formatQty(k.propio_qq, 3)} qq` },
+      { label: 'Rendimiento', value: `${formatQty(k.yield, 2)} %` },
+      { label: 'Ventas', value: formatMoney(k.sales) },
+      { label: 'Costos', value: formatMoney(k.costs) },
+      { label: 'Margen', value: formatMoney(k.margin) },
+      { label: 'Fuera de 48 h', value: String(k.formulas_overdue) },
+    ],
+    sections: [
+      { title: 'Resumen del periodo', columns: [{ header: 'Indicador', key: 'indicador', width: 28 }, { header: 'Valor', key: 'valor', width: 18 }], rows: resumeRows },
+      { title: report.bucket === 'week' ? 'Ingreso por semana' : 'Ingreso por día', columns: [{ header: 'Fecha', key: 'label', width: 12 }, { header: 'Quintales', key: 'qq', width: 14 }], rows: report.series.map((row) => ({ label: row.label, qq: formatQty(row.net_qq, 3) })) },
+      { title: 'Variedades', columns: [{ header: 'Variedad', key: 'name', width: 20 }, { header: 'Ingresos', key: 'n', width: 12 }, { header: 'Quintales', key: 'qq', width: 14 }], rows: report.varieties.map((row) => ({ name: row.name, n: row.n, qq: formatQty(row.net_qq, 3) })) },
+      { title: 'Ventas por cliente', columns: [{ header: 'Cliente', key: 'name', width: 24 }, { header: 'Órdenes', key: 'n', width: 12 }, { header: 'Total', key: 'total', width: 16 }], rows: report.clients.map((row) => ({ name: row.name, n: row.n, total: formatMoney(row.total) })) },
+      { title: 'Existencia disponible', columns: [{ header: 'Etapa', key: 'etapa', width: 18 }, { header: 'Quintales', key: 'qq', width: 14 }, { header: 'Libras', key: 'lb', width: 14 }], rows: report.stages.map((row) => ({ etapa: STAGE_LABEL[row.stage] || row.stage, qq: formatQty(row.available_qq, 3), lb: formatQty(row.available_lb, 2) })) },
+    ],
+  }), `analisis-${stamp}.pdf`, PDF);
 }));
 
 api.get('/exports/reports/:kind', allow('reportes'), asyncRoute(async (req, res) => {

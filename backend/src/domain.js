@@ -400,7 +400,7 @@ export async function setLotPrice(db, id, body) {
   let priceLb = hasLb ? round(asNumber(body.price_per_lb, 'El precio por lb'), 4) : null;
   if (hasQq && !hasLb) priceLb = priceLbFromQq(priceQq, settings.qq_to_lb);
   if (hasLb && !hasQq) priceQq = priceQqFromLb(priceLb, settings.qq_to_lb);
-  if (priceQq < 0 || priceLb < 0) throw httpError(400, 'El precio no puede ser negativo.');
+  if (priceQq <= 0 || priceLb <= 0) throw httpError(400, 'El precio debe ser mayor a cero.');
   await db.query('UPDATE inventory_lots SET price_per_qq = $1, price_per_lb = $2 WHERE id = $3', [priceQq, priceLb, lot.id]);
   const { rows } = await db.query(`${LOT_FROM} WHERE l.id = $1`, [lot.id]);
   return rows[0];
@@ -880,6 +880,180 @@ function dateSql(column, filters, params) {
   return sql;
 }
 
+function resolvePeriod(filters = {}) {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guatemala' }).format(new Date());
+  const from = filters.from || `${today.slice(0, 8)}01`;
+  const to = filters.to || today;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) {
+    throw httpError(400, 'Las fechas deben ir en formato AAAA-MM-DD.');
+  }
+  if (from > to) throw httpError(400, 'La fecha inicial no puede ser posterior a la final.');
+  const days = Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000) + 1;
+  if (days > 366) throw httpError(400, 'El periodo no puede superar un año.');
+  return { from, to, days };
+}
+
+export async function analysis(db, filters = {}) {
+  const period = resolvePeriod(filters);
+  const span = { from: period.from, to: period.to };
+
+  const intakeParams = [];
+  const intakeDates = dateSql('i.received_at', span, intakeParams);
+  const intakes = await db.query(`
+    SELECT COUNT(*)::int AS n,
+           COALESCE(SUM(net_qq), 0) AS net_qq,
+           COALESCE(SUM(net_lb), 0) AS net_lb,
+           COALESCE(SUM(net_qq) FILTER (WHERE ownership = 'maquila'), 0) AS maquila_qq,
+           COALESCE(SUM(net_qq) FILTER (WHERE ownership = 'propio'), 0) AS propio_qq,
+           AVG(moisture_percent) FILTER (WHERE moisture_percent IS NOT NULL) AS moisture
+    FROM intakes i
+    WHERE i.status = 'activo' ${intakeDates}
+  `, intakeParams);
+
+  const bucket = period.days > 45 ? 'week' : 'day';
+  const seriesParams = [period.from, period.to];
+  const series = await db.query(`
+    SELECT to_char(date_trunc('${bucket}', d)::date, 'DD/MM') AS label,
+           COALESCE(SUM(i.net_qq), 0) AS net_qq
+    FROM generate_series($1::date, $2::date, '1 day') AS d
+    LEFT JOIN intakes i
+      ON i.status = 'activo'
+     AND (i.received_at AT TIME ZONE 'America/Guatemala')::date = d::date
+    GROUP BY date_trunc('${bucket}', d)
+    ORDER BY date_trunc('${bucket}', d)
+  `, seriesParams);
+
+  const varietyParams = [];
+  const varieties = await db.query(`
+    SELECT v.name, COUNT(*)::int AS n, COALESCE(SUM(i.net_qq), 0) AS net_qq
+    FROM intakes i JOIN varieties v ON v.id = i.variety_id
+    WHERE i.status = 'activo' ${dateSql('i.received_at', span, varietyParams)}
+    GROUP BY v.name
+    ORDER BY net_qq DESC
+    LIMIT 8
+  `, varietyParams);
+
+  const roastParams = [];
+  const roasts = await db.query(`
+    SELECT COUNT(*)::int AS n,
+           COALESCE(AVG(yield_percent), 0) AS yield,
+           COALESCE(SUM(weight_in_lb), 0) AS weight_in_lb,
+           COALESCE(SUM(weight_out_lb), 0) AS weight_out_lb,
+           COALESCE(AVG(moisture_percent), 0) AS moisture
+    FROM roasts r
+    WHERE 1 = 1 ${dateSql('r.roasted_at', span, roastParams)}
+  `, roastParams);
+
+  const saleParams = [];
+  const sales = await db.query(`
+    SELECT COUNT(*)::int AS n, COALESCE(SUM(subtotal), 0) AS total
+    FROM sales_orders
+    WHERE status <> 'anulada' ${dateSql('created_at', span, saleParams)}
+  `, saleParams);
+
+  const clientParams = [];
+  const clients = await db.query(`
+    SELECT c.name, COUNT(o.id)::int AS n, COALESCE(SUM(o.subtotal), 0) AS total
+    FROM sales_orders o JOIN clients c ON c.id = o.client_id
+    WHERE o.status <> 'anulada' ${dateSql('o.created_at', span, clientParams)}
+    GROUP BY c.name
+    ORDER BY total DESC
+    LIMIT 8
+  `, clientParams);
+
+  const costParams = [period.from, period.to];
+  const costs = await db.query(`
+    SELECT COALESCE(SUM(amount), 0) AS total, COUNT(*)::int AS n
+    FROM fixed_costs
+    WHERE period_month >= date_trunc('month', $1::date)::date
+      AND period_month <= date_trunc('month', $2::date)::date
+  `, costParams);
+
+  const payrollParams = [period.from, period.to];
+  const payroll = await db.query(`
+    SELECT COUNT(DISTINCT employee_id)::int AS people,
+           COALESCE(SUM(gross_amount), 0) AS gross,
+           COALESCE(SUM(igss_laboral), 0) AS igss,
+           COALESCE(SUM(net_amount), 0) AS net
+    FROM payroll_entries
+    WHERE period_month >= date_trunc('month', $1::date)::date
+      AND period_month <= date_trunc('month', $2::date)::date
+  `, payrollParams);
+
+  const qualityParams = [];
+  const quality = await db.query(`
+    SELECT COUNT(*)::int AS n,
+           AVG(quality_percent) AS quality,
+           AVG(cupping_score) AS cupping
+    FROM quality_analyses q
+    WHERE 1 = 1 ${dateSql('q.created_at', span, qualityParams)}
+  `, qualityParams);
+
+  const formulaParams = [];
+  const formulas = await db.query(`
+    SELECT COUNT(*)::int AS n,
+           COUNT(*) FILTER (WHERE status IN ('pendiente', 'en_proceso'))::int AS open_count,
+           COUNT(*) FILTER (WHERE status IN ('pendiente', 'en_proceso') AND deadline_at < now())::int AS overdue_count,
+           COUNT(*) FILTER (WHERE status = 'entregado')::int AS delivered
+    FROM formulas f
+    WHERE 1 = 1 ${dateSql('f.created_at', span, formulaParams)}
+  `, formulaParams);
+
+  const stock = await summary(db);
+  const intake = intakes.rows[0];
+  const roast = roasts.rows[0];
+  const sale = sales.rows[0];
+  const cost = costs.rows[0];
+  const pay = payroll.rows[0];
+  const cup = quality.rows[0];
+  const formula = formulas.rows[0];
+  const loss = Number(roast.weight_in_lb) - Number(roast.weight_out_lb);
+
+  return {
+    period,
+    bucket,
+    kpis: {
+      intakes: intake.n,
+      net_qq: round(intake.net_qq, 3),
+      net_lb: round(intake.net_lb, 2),
+      maquila_qq: round(intake.maquila_qq, 3),
+      propio_qq: round(intake.propio_qq, 3),
+      moisture: intake.moisture == null ? null : round(intake.moisture, 2),
+      roasts: roast.n,
+      yield: round(roast.yield, 2),
+      loss_lb: round(Math.max(loss, 0), 2),
+      orders: sale.n,
+      sales: round(sale.total, 2),
+      costs: round(cost.total, 2),
+      cost_lines: cost.n,
+      margin: round(Number(sale.total) - Number(cost.total), 2),
+      payroll_people: pay.people,
+      payroll_gross: round(pay.gross, 2),
+      payroll_igss: round(pay.igss, 2),
+      payroll_net: round(pay.net, 2),
+      quality_n: cup.n,
+      quality: cup.quality == null ? null : round(cup.quality, 2),
+      cupping: cup.cupping == null ? null : round(cup.cupping, 2),
+      formulas: formula.n,
+      formulas_open: formula.open_count,
+      formulas_overdue: formula.overdue_count,
+      formulas_delivered: formula.delivered,
+    },
+    series: series.rows,
+    varieties: varieties.rows.map((row) => ({ ...row, net_qq: round(row.net_qq, 3) })),
+    clients: clients.rows.map((row) => ({ ...row, total: round(row.total, 2) })),
+    stages: Object.entries(stock.by_stage).map(([stage, value]) => ({
+      stage,
+      available_qq: round(value.available_qq, 3),
+      available_lb: round(value.available_lb, 2),
+    })),
+    stock: {
+      available_qq: stock.available_qq,
+      net_qq: round(stock.net_qq, 3),
+    },
+  };
+}
+
 export async function reportPergamino(db, filters) {
   const params = [];
   const dates = dateSql('l.created_at', filters, params);
@@ -959,12 +1133,38 @@ export async function dashboard(db) {
   const people = await db.query(`SELECT COUNT(*)::int AS n FROM employees WHERE active`);
   const recent = await db.query(`${INTAKE_FROM} WHERE i.status = 'activo' ORDER BY i.received_at DESC LIMIT 6`);
   const alerts = await db.query(`${FORMULA_FROM} WHERE f.status IN ('pendiente', 'en_proceso') ORDER BY f.deadline_at ASC LIMIT 6`);
+  const activity = await db.query(`
+    SELECT to_char(d::date, 'DD/MM') AS label,
+           COALESCE(SUM(i.net_qq), 0) AS net_qq
+    FROM generate_series(
+      (now() AT TIME ZONE 'America/Guatemala')::date - 13,
+      (now() AT TIME ZONE 'America/Guatemala')::date,
+      '1 day'
+    ) AS d
+    LEFT JOIN intakes i
+      ON i.status = 'activo'
+     AND (i.received_at AT TIME ZONE 'America/Guatemala')::date = d::date
+    GROUP BY d
+    ORDER BY d
+  `);
+  const roasts = await db.query(`
+    SELECT COUNT(*)::int AS n, COALESCE(AVG(yield_percent), 0) AS yield
+    FROM roasts WHERE roasted_at >= date_trunc('month', now())
+  `);
+  const orders = await db.query(`
+    SELECT COUNT(*)::int AS n FROM sales_orders
+    WHERE status <> 'anulada' AND created_at >= date_trunc('month', now())
+  `);
   return {
     stock,
     formulas: formulas.rows[0],
     month_sales: sales.rows[0].total,
     month_costs: costs.rows[0].total,
     employees: people.rows[0].n,
+    month_roasts: roasts.rows[0].n,
+    month_yield: roasts.rows[0].yield,
+    month_orders: orders.rows[0].n,
+    activity: activity.rows,
     recent_intakes: recent.rows,
     formula_alerts: alerts.rows.map(enrichFormula),
   };
@@ -1007,6 +1207,84 @@ export async function updateUser(db, id, body) {
   }
   const { rows } = await db.query('UPDATE users SET active = $1 WHERE id = $2 RETURNING id, full_name, username, role, active, created_at', [active, userId]);
   return publicUser(rows[0]);
+}
+
+export async function employeeProfile(db, id) {
+  const employeeId = asId(id, 'El trabajador');
+  const { rows } = await db.query('SELECT * FROM employees WHERE id = $1', [employeeId]);
+  const employee = rows[0];
+  if (!employee) throw httpError(404, 'El trabajador no existe.');
+  const payroll = await db.query(
+    `SELECT period_month, overtime_hours, hourly_rate, overtime_amount, gross_amount,
+            igss_laboral, igss_patronal, net_amount, notes
+     FROM payroll_entries WHERE employee_id = $1
+     ORDER BY period_month DESC LIMIT 24`,
+    [employeeId],
+  );
+  const entries = payroll.rows;
+  const sum = (key) => entries.reduce((total, row) => total + Number(row[key] || 0), 0);
+  return {
+    employee,
+    payroll: entries,
+    totals: {
+      months: entries.length,
+      overtime_hours: round(sum('overtime_hours'), 2),
+      gross: round(sum('gross_amount'), 2),
+      igss_laboral: round(sum('igss_laboral'), 2),
+      net: round(sum('net_amount'), 2),
+    },
+    latest: entries[0] || null,
+  };
+}
+
+export async function clientProfile(db, id) {
+  const clientId = asId(id, 'El cliente');
+  const { rows } = await db.query('SELECT * FROM clients WHERE id = $1', [clientId]);
+  const client = rows[0];
+  if (!client) throw httpError(404, 'El cliente no existe.');
+  const intakes = await db.query(
+    `SELECT i.id, i.ticket_number, i.received_at, i.ownership, i.net_lb, i.net_qq, i.moisture_percent, i.status,
+            v.name AS variety_name, p.name AS process_name
+     FROM intakes i
+     JOIN varieties v ON v.id = i.variety_id
+     JOIN process_types p ON p.id = i.process_type_id
+     WHERE i.client_id = $1
+     ORDER BY i.received_at DESC LIMIT 40`,
+    [clientId],
+  );
+  const formulas = await db.query(
+    `SELECT id, code, name, status, deadline_at, created_at,
+            ROUND(EXTRACT(EPOCH FROM (deadline_at - now())) / 3600.0, 1) AS hours_remaining
+     FROM formulas WHERE client_id = $1
+     ORDER BY created_at DESC LIMIT 40`,
+    [clientId],
+  );
+  const orders = await db.query(
+    `SELECT o.id, o.order_number, o.status, o.subtotal, o.created_at,
+            COALESCE(SUM(i.weight_lb), 0) AS weight_lb
+     FROM sales_orders o
+     LEFT JOIN sales_order_items i ON i.order_id = o.id
+     WHERE o.client_id = $1
+     GROUP BY o.id
+     ORDER BY o.created_at DESC LIMIT 40`,
+    [clientId],
+  );
+  const activeIntakes = intakes.rows.filter((row) => row.status === 'activo');
+  const openFormulas = formulas.rows.filter((row) => row.status !== 'entregado');
+  const confirmed = orders.rows.filter((row) => row.status !== 'anulada');
+  return {
+    client,
+    intakes: intakes.rows,
+    formulas: formulas.rows,
+    orders: orders.rows,
+    totals: {
+      intakes: activeIntakes.length,
+      net_qq: round(activeIntakes.reduce((total, row) => total + Number(row.net_qq || 0), 0), 3),
+      open_formulas: openFormulas.length,
+      orders: confirmed.length,
+      sales: round(confirmed.reduce((total, row) => total + Number(row.subtotal || 0), 0), 2),
+    },
+  };
 }
 
 export async function readPool(work) {

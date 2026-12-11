@@ -10,6 +10,7 @@ export const ACCESS = {
   empaque: ['operador', 'ventas'],
   ventas: ['ventas'],
   reportes: ['ventas', 'contabilidad'],
+  analisis: ['ventas', 'contabilidad'],
   costos: ['contabilidad'],
   planillas: ['contabilidad'],
   usuarios: [],

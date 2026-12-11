@@ -11,14 +11,19 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: #f4f1eb;
+  background: #f3f4f6;
+  color: #111827;
+}
+
+::selection {
+  background: #ead7b0;
   color: #1c1612;
-  font-feature-settings: 'ss01' on, 'cv11' on;
 }
 
 body:has(.gate) {
   background: #101c16;
 }
+
 
 .gate {
   position: relative;
@@ -252,38 +257,38 @@ body:has(.gate) {
 
 @layer components {
   .field {
-    @apply h-11 w-full rounded-xl border border-edge bg-white px-3 text-sm text-ink shadow-sm outline-none transition placeholder:text-muted/70 focus:border-pine focus:ring-4 focus:ring-pine/10;
+    @apply h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-pine focus:ring-2 focus:ring-pine;
   }
   textarea.field {
     @apply h-auto py-2.5;
   }
   select.field {
     appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%236F675C' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7.5 10 12.5 15 7.5'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%238a7352' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7.5 10 12.5 15 7.5'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
-    background-position: right 0.7rem center;
+    background-position: right 0.8rem center;
     background-size: 1rem;
-    padding-right: 2.25rem;
+    padding-right: 2.4rem;
   }
   .btn {
-    @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl px-3.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply btn bg-pine text-white shadow-sm hover:bg-[#294833];
+    @apply btn bg-pine text-white shadow-md hover:bg-[#294833] hover:shadow-lg;
   }
   .btn-gold {
-    @apply btn bg-ink text-white hover:bg-coffee;
+    @apply btn bg-gold text-white hover:bg-[#a07d3d];
   }
   .btn-ghost {
-    @apply btn border border-edge bg-white text-ink shadow-sm hover:bg-canvas;
+    @apply btn border border-gray-300 bg-white text-gray-800 shadow-sm hover:bg-gray-50;
   }
   .btn-danger {
     @apply btn border border-red-200 bg-white text-red-700 hover:bg-red-50;
   }
   .card {
-    @apply rounded-2xl border border-edge bg-white p-5 shadow-card;
+    @apply rounded-lg border-t-4 border-pine bg-white p-6 shadow-md;
   }
   .label {
-    @apply mb-1.5 block text-[13px] font-medium text-ink;
+    @apply mb-1.5 block text-sm font-medium text-gray-700;
   }
 }
