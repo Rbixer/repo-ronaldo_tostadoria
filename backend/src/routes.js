@@ -51,7 +51,7 @@ import {
   updateUser,
 } from './domain.js';
 import { asyncRoute } from './http.js';
-import { formatDate, formatDateTime, formatMoney, formatQty } from './format.js';
+import { formatDate, formatDateTime, formatDateTimeCompact, formatMoney, formatQty } from './format.js';
 import { connectScale, disconnectScale, getScaleState, listSerialPorts } from './scale/bridge.js';
 import { buildPdf } from './services/pdf.js';
 import { buildXlsx } from './services/xlsx.js';
@@ -258,7 +258,7 @@ api.get('/exports/formulas', allow('formulas'), asyncRoute(async (req, res) => {
     ticket: row.ticket_number || '',
     estado: row.status,
     plazo: row.time_status,
-    limite: formatDateTime(row.deadline_at),
+    limite: formatDateTimeCompact(row.deadline_at),
     horas: row.hours_remaining,
   }));
   await exportTable(res, req, 'formulas', 'Fórmulas de transformación', [
@@ -276,7 +276,7 @@ api.get('/exports/formulas', allow('formulas'), asyncRoute(async (req, res) => {
 api.get('/exports/roasts', allow('tostado'), asyncRoute(async (req, res) => {
   const rows = (await listRoasts(getPool())).map((row) => ({
     envio: row.shipment_number,
-    fecha: formatDateTime(row.roasted_at),
+    fecha: formatDateTimeCompact(row.roasted_at),
     origen: row.source_code,
     destino: row.output_code,
     variedad: row.variety_name || '',
@@ -333,7 +333,7 @@ api.get('/exports/inventory', allow('inventario'), asyncRoute(async (req, res) =
 api.get('/exports/quality', allow('calidad'), asyncRoute(async (req, res) => {
   const data = await listQuality(getPool());
   const rows = data.analyses.map((row) => ({
-    fecha: formatDateTime(row.created_at),
+    fecha: formatDateTimeCompact(row.created_at),
     lote: row.lot_code,
     variedad: row.variety_name || '',
     etapa: row.stage,
@@ -464,7 +464,7 @@ api.get('/exports/reports/:kind', allow('reportes'), asyncRoute(async (req, res)
       neto_qq: Number(row.net_qq),
       disponible_qq: Number(row.available_qq),
       humedad: row.moisture_percent ?? '',
-      fecha: formatDateTime(row.created_at),
+      fecha: formatDateTimeCompact(row.created_at),
     }));
     await exportTable(res, req, 'reporte-pergamino', 'Reporte de pergamino', [
       { header: 'Lote', key: 'lote', width: 14 },
@@ -482,7 +482,7 @@ api.get('/exports/reports/:kind', allow('reportes'), asyncRoute(async (req, res)
   if (kind === 'tostado') {
     const rows = (await reportTostado(getPool(), req.query)).map((row) => ({
       envio: row.shipment_number,
-      fecha: formatDateTime(row.roasted_at),
+      fecha: formatDateTimeCompact(row.roasted_at),
       variedad: row.variety_name || '',
       entrada: Number(row.weight_in_lb),
       salida: Number(row.weight_out_lb),
@@ -509,7 +509,7 @@ api.get('/exports/reports/:kind', allow('reportes'), asyncRoute(async (req, res)
       detalle: row.detalle || '',
       humedad: Number(row.humedad),
       qq: Number(row.qq),
-      fecha: formatDateTime(row.fecha),
+      fecha: formatDateTimeCompact(row.fecha),
     }));
     await exportTable(res, req, 'reporte-humedad', 'Reporte de humedad', [
       { header: 'Origen', key: 'origen', width: 14 },
@@ -589,7 +589,7 @@ function intakeColumns() {
 function intakeRow(row) {
   return {
     ticket: row.ticket_number,
-    fecha: formatDateTime(row.received_at),
+    fecha: formatDateTimeCompact(row.received_at),
     maquila: row.is_maquila ? 'Sí' : 'No',
     productor: row.producer_name || '',
     telefono: row.phone,
@@ -621,7 +621,7 @@ async function exportForm(res, req, filename, title, meta) {
     }), `${filename}.xlsx`, XLSX);
     return;
   }
-  sendFile(res, await buildPdf({ title, subtitle: filename, meta }), `${filename}.pdf`, PDF);
+  sendFile(res, await buildPdf({ title, subtitle: 'Creativa Coffee Roasters', meta }), `${filename}.pdf`, PDF);
 }
 
 function sendFile(res, buffer, filename, mime) {
