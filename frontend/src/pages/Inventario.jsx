@@ -97,8 +97,8 @@ export function Inventario({ notify }) {
             />
             <ExistenceCard
               kicker="Café propio"
-              kickerClass="text-pine"
-              barClass="bg-pine"
+              kickerClass="text-ink"
+              barClass="bg-ink"
               value={`${qty(summary.propio_qq, 3)} qq`}
               detail={`Café de la casa · ${qty(summary.propio_lb, 2)} lb`}
             />
@@ -114,13 +114,13 @@ export function Inventario({ notify }) {
                     key={item.value}
                     type="button"
                     aria-pressed={active}
-                    className={`rounded-2xl border px-4 py-4 text-left transition ${active ? 'border-pine bg-pine text-white shadow-card' : 'border-[#e6d9c6] bg-[#fffdf8] text-ink hover:border-gold'}`}
+                    className={`rounded-2xl border px-4 py-4 text-left transition ${active ? 'border-ink bg-ink text-white shadow-card' : 'border-[#e6d9c6] bg-[#fffdf8] text-ink hover:border-gold'}`}
                     onClick={() => setFilters({ ...filters, stage: active ? '' : item.value })}
                   >
                     <p className={`text-[10px] font-bold uppercase tracking-[0.18em] ${active ? 'text-gold' : 'text-[#8a7352]'}`}>
                       0{index + 1} · {item.label}
                     </p>
-                    <p className="mt-3 text-4xl font-medium leading-none tracking-tight tabular-nums">
+                    <p className="mt-3 font-display text-4xl font-medium leading-none tracking-tight tabular-nums">
                       {qty(bucket.available_qq, 3)}
                       <span className={`ml-1.5 text-sm font-medium ${active ? 'text-white/70' : 'text-muted'}`}>qq</span>
                     </p>

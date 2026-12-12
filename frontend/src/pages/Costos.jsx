@@ -36,7 +36,7 @@ export function Costos({ notify }) {
     >
       <ErrorText>{data.error}</ErrorText>
       {lead ? (
-        <article className="overflow-hidden rounded-2xl border border-pine bg-pine shadow-card">
+        <article className="overflow-hidden rounded-2xl border border-ink bg-ink shadow-card">
           <div className="h-0.5 bg-gold" aria-hidden="true" />
           <div className={`grid gap-6 p-6 md:p-8 ${earlier.length ? 'md:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.7fr)] md:items-end' : ''}`}>
             <div>

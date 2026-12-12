@@ -95,7 +95,7 @@ export function Ingreso({ notify }) {
             <div className="grid gap-4 md:grid-cols-2">
               <label className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-edge bg-canvas px-4 py-3.5 transition has-[:checked]:border-gold has-[:checked]:bg-gold/10 md:col-span-2">
                 <span className="text-sm font-medium text-ink">Servicio de maquila</span>
-                <input className="h-4 w-4 shrink-0 accent-pine" type="checkbox" checked={form.is_maquila} onChange={(event) => set('is_maquila', event.target.checked)} />
+                <input className="h-4 w-4 shrink-0 accent-ink" type="checkbox" checked={form.is_maquila} onChange={(event) => set('is_maquila', event.target.checked)} />
               </label>
               {form.is_maquila && (
                 <Field label="Cliente de la maquila" className="md:col-span-2">
@@ -165,7 +165,7 @@ export function Ingreso({ notify }) {
         <Section title="Pesaje" className="relative overflow-hidden xl:sticky xl:top-6">
           <span className="absolute inset-x-0 top-0 h-0.5 bg-gold" aria-hidden="true" />
           <div className="space-y-4">
-            <div className="relative rounded-2xl bg-pine px-5 py-6 text-white ring-1 ring-inset ring-white/10">
+            <div className="relative rounded-2xl bg-ink px-5 py-6 text-white ring-1 ring-inset ring-white/10">
               <span className="absolute inset-x-5 top-0 h-px bg-gold" aria-hidden="true" />
               <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-cream">Peso neto</p>
               <p className="mt-4 text-[2.85rem] font-semibold leading-none tracking-tight tabular-nums">

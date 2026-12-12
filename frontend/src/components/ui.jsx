@@ -3,9 +3,9 @@ export function Page({ eyebrow, title, description, actions, children }) {
     <section className="mx-auto max-w-7xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          {eyebrow && <p className="text-sm font-medium text-pine">{eyebrow}</p>}
-          <h1 className="text-3xl font-extrabold tracking-tight text-gray-900">{title}</h1>
-          {description && <p className="mt-1 max-w-2xl text-gray-600">{description}</p>}
+          {eyebrow && <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold">{eyebrow}</p>}
+          <h1 className="mt-1 font-display text-4xl font-medium tracking-tight text-ink">{title}</h1>
+          {description && <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </header>
@@ -28,8 +28,8 @@ export function Section({ title, hint, children, className = '' }) {
   return (
     <section className={`card ${className}`}>
       <div className="mb-4">
-        <h2 className="text-xl font-bold text-gray-900">{title}</h2>
-        {hint && <p className="mt-1 text-sm text-gray-500">{hint}</p>}
+        <h2 className="font-display text-2xl font-medium tracking-tight text-ink">{title}</h2>
+        {hint && <p className="mt-1 text-sm leading-6 text-muted">{hint}</p>}
       </div>
       {children}
     </section>
@@ -53,7 +53,7 @@ export function Modal({ title, onClose, children }) {
 export function Badge({ tone = 'neutral', children }) {
   const tones = {
     neutral: 'border border-[#e4d8c6] bg-[#f6f0e6] text-[#6f675c]',
-    good: 'border border-[#c5d5c9] bg-[#eef4ef] text-pine',
+    good: 'border border-[#e4d0a4] bg-[#f8f1df] text-ink',
     warn: 'border border-[#ead7a4] bg-[#fbf3df] text-[#7a5a1e]',
     bad: 'border border-[#f0cfc8] bg-[#fbecea] text-[#8a3b32]',
     gold: 'border border-[#e4d0a4] bg-[#f8f1df] text-cocoa',
@@ -63,21 +63,21 @@ export function Badge({ tone = 'neutral', children }) {
 
 export function Table({ columns, rows, rowKey = 'id' }) {
   if (!rows?.length) {
-    return <div className="card text-xl italic text-[#5e554c]">Todavía no hay registros en esta vista.</div>;
+    return <div className="card text-sm text-muted">Todavía no hay registros en esta vista.</div>;
   }
   return (
-    <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-md">
+    <div className="overflow-x-auto rounded-2xl border border-edge/80 bg-white shadow-card">
       <table className="min-w-full border-collapse text-left text-sm">
         <thead>
-          <tr className="border-b border-gray-200 bg-gray-50">
+          <tr className="border-b border-edge bg-[#fbf7f0]">
             {columns.map((column) => (
-              <th key={column.key} className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">{column.header}</th>
+              <th key={column.key} className="whitespace-nowrap px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{column.header}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {rows.map((row, index) => (
-            <tr key={row[rowKey] ?? index} className="border-t border-gray-100 transition hover:bg-gray-50">
+            <tr key={row[rowKey] ?? index} className="border-t border-edge/70 transition hover:bg-[#fbf7f0]/70">
               {columns.map((column) => (
                 <td key={column.key} className="px-4 py-3.5 align-middle text-ink">{column.render ? column.render(row) : row[column.key]}</td>
               ))}
@@ -92,9 +92,9 @@ export function Table({ columns, rows, rowKey = 'id' }) {
 export function Stat({ label, value, detail }) {
   return (
     <article className="card">
-      <p className="text-sm font-medium text-gray-500">{label}</p>
-      <p className="mt-2 text-3xl font-extrabold tracking-tight text-gray-900 tabular-nums">{value}</p>
-      {detail && <p className="mt-2 text-sm text-gray-500">{detail}</p>}
+      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">{label}</p>
+      <p className="mt-2 font-display text-3xl font-medium tracking-tight text-ink tabular-nums">{value}</p>
+      {detail && <p className="mt-2 text-sm text-muted">{detail}</p>}
     </article>
   );
 }

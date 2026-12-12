@@ -1,4 +1,5 @@
-import { NavLink, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 
 const NAV = [
   { section: 'Piso', items: [
@@ -45,7 +46,7 @@ function Icon({ name }) {
     gear: 'M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM12 4v2M12 18v2M4 12H2M22 12h-2M6.2 6.2 4.8 4.8M19.2 19.2l-1.4-1.4M17.8 6.2l1.4-1.4M4.8 19.2l1.4-1.4',
   };
   return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={paths[name]} />
     </svg>
   );
@@ -53,47 +54,56 @@ function Icon({ name }) {
 
 export function Layout({ user, onLogout, children }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const allowed = (item) => !item.module || user.modules?.includes(item.module);
 
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
+
   return (
-    <div className="min-h-screen bg-gray-100 lg:grid lg:grid-cols-[16rem_1fr]">
-      <aside className="flex flex-col bg-white shadow-lg lg:sticky lg:top-0 lg:h-screen">
-        <div className="border-b border-gray-200 px-6 py-5">
-          <img src="/brand/logo-green.png" alt="Creativa Coffee Roasters" className="mx-auto h-20 w-auto object-contain" />
-          <p className="mt-2 text-center text-xs text-gray-600">Sistema de la tostaduría</p>
+    <div className="min-h-screen lg:grid lg:grid-cols-[17.5rem_1fr]">
+      <aside className="flex flex-col bg-[#14110E] text-[#F6F1E7] lg:sticky lg:top-0 lg:h-screen">
+        <div className="relative overflow-hidden border-b border-[#C6A15B]/30 px-5 pb-6 pt-8">
+          <div className="pointer-events-none absolute left-1/2 top-8 h-36 w-36 -translate-x-1/2 rounded-full bg-[#C6A15B]/30 blur-3xl" aria-hidden="true" />
+          <img src="/brand/logo-gold.png" alt="Creativa Coffee Roasters" className="relative mx-auto h-28 w-auto object-contain drop-shadow-[0_0_22px_rgba(198,161,91,0.55)]" />
+          <p className="relative mt-4 text-center text-[11px] font-semibold uppercase tracking-[0.28em] text-[#C6A15B]">Beneficio de café</p>
         </div>
-        <div className="border-b border-gray-200 bg-gray-50 px-4 py-3">
-          <p className="truncate text-sm font-medium text-gray-900">{user.full_name}</p>
-          <p className="text-xs capitalize text-gray-600">{user.role}</p>
+        <div className="mx-4 mt-4 rounded-2xl border border-[#C6A15B]/30 bg-[#1E1915] px-4 py-3">
+          <p className="truncate text-sm font-semibold text-white">{user.full_name}</p>
+          <p className="mt-0.5 text-[11px] uppercase tracking-[0.16em] text-[#C6A15B]">{user.role}</p>
         </div>
-        <nav className="flex-1 space-y-4 overflow-y-auto p-4">
+        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-5">
           {NAV.map((group) => {
             const items = group.items.filter(allowed);
             if (!items.length) return null;
             return (
-              <div key={group.section} className="space-y-1">
-                {items.map((item) => (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.end}
-                    className={({ isActive }) => `flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${isActive ? 'bg-pine text-white shadow-md' : 'text-gray-700 hover:bg-[#eef4ef] hover:text-pine'}`}
-                  >
-                    <Icon name={item.icon} />
-                    {item.label}
-                  </NavLink>
-                ))}
+              <div key={group.section}>
+                <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#C6A15B]/80">{group.section}</p>
+                <div className="space-y-0.5">
+                  {items.map((item) => (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.end}
+                      className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${isActive ? 'bg-[#F6F1E7] font-semibold text-[#14110E]' : 'text-[#F6F1E7] hover:bg-white/10 hover:text-white'}`}
+                    >
+                      <Icon name={item.icon} />
+                      {item.label}
+                    </NavLink>
+                  ))}
+                </div>
               </div>
             );
           })}
         </nav>
-        <div className="border-t border-gray-200 p-4">
-          <button type="button" className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium text-red-600 hover:bg-red-50" onClick={() => { onLogout(); navigate('/login'); }}>
+        <div className="border-t border-white/10 p-3">
+          <button type="button" className="flex w-full items-center justify-center rounded-xl px-3 py-2.5 text-sm text-[#F6F1E7]/80 transition hover:bg-white/10 hover:text-white" onClick={() => { onLogout(); navigate('/login'); }}>
             Cerrar sesión
           </button>
         </div>
       </aside>
-      <main className="min-w-0 p-6">{children}</main>
+      <main className="min-w-0 px-5 py-7 sm:px-8 lg:px-10">{children}</main>
     </div>
   );
 }

@@ -74,7 +74,7 @@ export function Formulas({ notify }) {
           </Section>
         </div>
         <Section title="Plazo de entrega" hint="Empieza a contar al registrar la fórmula." className="lg:sticky lg:top-6">
-          <div className="relative overflow-hidden rounded-xl bg-pine px-5 py-6 text-white">
+          <div className="relative overflow-hidden rounded-xl bg-ink px-5 py-6 text-white">
             <span className="absolute inset-y-0 left-0 w-1 bg-gold" aria-hidden="true" />
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">Máximo</p>
             <p className="mt-3 text-5xl font-semibold tracking-tight tabular-nums">{hours}</p>
@@ -93,7 +93,7 @@ export function Formulas({ notify }) {
         </div>
         <Table
           columns={[
-            { key: 'code', header: 'Código', render: (row) => <span className="font-medium tracking-wide text-pine">{row.code}</span> },
+            { key: 'code', header: 'Código', render: (row) => <span className="font-medium tracking-wide text-ink">{row.code}</span> },
             { key: 'name', header: 'Fórmula', render: (row) => <span className="font-medium text-ink">{row.name}</span> },
             { key: 'client', header: 'Cliente', render: (row) => row.client_name || '—' },
             { key: 'limit', header: 'Límite', render: (row) => <span className="tabular-nums text-muted">{when(row.deadline_at)}</span> },

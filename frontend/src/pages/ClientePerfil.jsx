@@ -49,7 +49,7 @@ export function ClientePerfil() {
                       <p className="font-medium text-ink">{intake.variety_name}</p>
                       <p className="mt-1 text-sm text-muted">{intake.ticket_number} · {intake.process_name} · {when(intake.received_at)}</p>
                     </div>
-                    <p className="text-2xl text-pine tabular-nums">{qty(intake.net_qq, 3)} qq</p>
+                    <p className="text-2xl text-ink tabular-nums">{qty(intake.net_qq, 3)} qq</p>
                   </li>
                 ))}
               </ul>
@@ -80,7 +80,7 @@ export function ClientePerfil() {
                 <li key={formula.id} className="border-b border-[#efe4d2] pb-3">
                   <p className="font-medium text-ink">{formula.name}</p>
                   <p className="mt-1 text-sm text-muted">{formula.code} · {FORMULA[formula.status] || formula.status}</p>
-                  <p className="mt-1 text-sm tabular-nums text-pine">{Number(formula.hours_remaining) < 0 ? `${qty(Math.abs(formula.hours_remaining), 1)} h de retraso` : `${qty(formula.hours_remaining, 1)} h`}</p>
+                  <p className="mt-1 text-sm tabular-nums text-ink">{Number(formula.hours_remaining) < 0 ? `${qty(Math.abs(formula.hours_remaining), 1)} h de retraso` : `${qty(formula.hours_remaining, 1)} h`}</p>
                 </li>
               ))}
             </ul>

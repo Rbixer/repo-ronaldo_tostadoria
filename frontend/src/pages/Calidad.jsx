@@ -70,7 +70,7 @@ export function Calidad({ notify }) {
     >
       {reference && (
         <section className="overflow-hidden rounded-2xl border border-edge bg-white shadow-card">
-          <div className="bg-pine px-5 py-4">
+          <div className="bg-ink px-5 py-4">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">Referencia de existencias</p>
             <h2 className="mt-1 text-lg font-semibold text-white">Trilla, tostado y almacenamiento</h2>
           </div>
@@ -100,7 +100,7 @@ export function Calidad({ notify }) {
       <form className="grid items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]" onSubmit={save}>
         <Section title="Porcentaje y catación" hint="Estos dos valores identifican el análisis.">
           <div className="space-y-4">
-            <div className="rounded-2xl bg-pine px-5 py-5 text-white">
+            <div className="rounded-2xl bg-ink px-5 py-5 text-white">
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-gold">Calidad</p>
               <p className="mt-3 truncate text-5xl font-medium leading-none tracking-tight tabular-nums">
                 {form.quality_percent === '' ? '—' : form.quality_percent}
@@ -173,7 +173,7 @@ export function Calidad({ notify }) {
           {
             key: 'quality',
             header: 'Calidad',
-            render: (row) => <span className="text-base font-semibold tabular-nums text-pine">{qty(row.quality_percent, 2)} %</span>,
+            render: (row) => <span className="text-base font-semibold tabular-nums text-ink">{qty(row.quality_percent, 2)} %</span>,
           },
           {
             key: 'cup',

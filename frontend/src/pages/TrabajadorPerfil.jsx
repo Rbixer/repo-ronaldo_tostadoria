@@ -46,7 +46,7 @@ export function TrabajadorPerfil() {
                   <li key={entry.period_month} className="grid gap-2 py-4 sm:grid-cols-[8rem_1fr_auto] sm:items-center">
                     <p className="font-medium text-ink">{monthLabel(entry.period_month)}</p>
                     <p className="text-sm text-muted">{qty(entry.overtime_hours, 1)} h extra · Devengado {money(entry.gross_amount)} · IGSS {money(entry.igss_laboral)}</p>
-                    <p className="text-2xl text-pine tabular-nums">{money(entry.net_amount)}</p>
+                    <p className="text-2xl text-ink tabular-nums">{money(entry.net_amount)}</p>
                   </li>
                 ))}
               </ul>

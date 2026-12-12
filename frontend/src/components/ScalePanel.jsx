@@ -55,7 +55,7 @@ export function ScaleReadout({ onCapture, captureLabel = 'Usar este peso' }) {
     <div className="card flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">Peso en vivo · {modeLabel}</p>
-        <p className="mt-1 text-4xl font-semibold tabular-nums tracking-tight text-ink">
+        <p className="mt-1 font-display text-4xl font-medium tabular-nums tracking-tight text-ink">
           {weight == null ? '—' : qty(weight, 3)}
           <span className="ml-2 text-base font-medium text-muted">lb</span>
         </p>

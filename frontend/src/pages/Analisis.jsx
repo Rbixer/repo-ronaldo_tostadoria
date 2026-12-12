@@ -17,10 +17,10 @@ function guatemalaToday() {
 
 function Metric({ label, value, detail, alert = false }) {
   return (
-    <article className={`rounded-lg bg-white p-5 shadow-md ${alert ? 'border-t-4 border-red-600' : 'border-t-4 border-pine'}`}>
-      <p className="text-sm font-medium text-gray-500">{label}</p>
-      <p className="mt-2 text-3xl font-extrabold tracking-tight text-gray-900 tabular-nums">{value}</p>
-      {detail && <p className="mt-2 text-sm text-gray-500">{detail}</p>}
+    <article className={`card ${alert ? 'ring-1 ring-red-200' : ''}`}>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">{label}</p>
+      <p className="mt-2 font-display text-3xl font-medium tracking-tight text-ink tabular-nums">{value}</p>
+      {detail && <p className="mt-2 text-sm text-muted">{detail}</p>}
     </article>
   );
 }
@@ -40,7 +40,7 @@ function Bars({ points, label }) {
         const y = height - barHeight;
         return (
           <g key={`${point.label}-${index}`}>
-            <rect x={x} y={y} width={barWidth} height={Math.max(barHeight, value > 0 ? 3 : 0)} rx="3" className="fill-pine" />
+            <rect x={x} y={y} width={barWidth} height={Math.max(barHeight, value > 0 ? 3 : 0)} rx="3" className="fill-ink" />
             {points.length <= 16 && (
               <text x={x + barWidth / 2} y={height + 18} textAnchor="middle" className="fill-gray-500 text-[11px]">{point.label}</text>
             )}
@@ -91,8 +91,9 @@ export function Analisis() {
     <div className="mx-auto max-w-7xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-extrabold tracking-tight text-gray-900">Análisis</h1>
-          <p className="mt-1 text-lg text-gray-600">Café, tueste, ventas, costos y calidad del periodo.</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold">Casa</p>
+          <h1 className="mt-1 font-display text-4xl font-medium tracking-tight text-ink">Análisis</h1>
+          <p className="mt-2 text-sm text-muted">Café, tueste, ventas, costos y calidad del periodo.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <DownloadButtons onPdf={() => download('pdf')} onExcel={() => download('xlsx')} />
@@ -100,7 +101,7 @@ export function Analisis() {
       </header>
 
       <form
-        className="flex flex-wrap items-end gap-3 rounded-lg bg-white p-4 shadow-md"
+        className="card flex flex-wrap items-end gap-3 !p-4"
         onSubmit={(event) => {
           event.preventDefault();
           setRange(draft);
@@ -144,29 +145,29 @@ function Report({ data }) {
       </section>
 
       <section className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(18rem,0.8fr)]">
-        <article className="rounded-lg border-t-4 border-pine bg-white p-6 shadow-md">
-          <h2 className="text-xl font-bold text-gray-900">{data.bucket === 'week' ? 'Ingreso por semana' : 'Ingreso por día'}</h2>
+        <article className="card">
+          <h2 className="font-display text-2xl font-medium text-ink">{data.bucket === 'week' ? 'Ingreso por semana' : 'Ingreso por día'}</h2>
           <p className="mt-1 text-sm text-gray-500">Quintales netos con ticket activo.</p>
           <div className="mt-4">
             {data.series.length ? <Bars points={data.series} label="Quintales ingresados en el periodo" /> : <p className="text-sm text-gray-500">Sin ingresos en el periodo.</p>}
           </div>
         </article>
-        <article className="rounded-lg border-t-4 border-pine bg-white p-6 shadow-md">
-          <h2 className="text-xl font-bold text-gray-900">Pertenencia</h2>
+        <article className="card">
+          <h2 className="font-display text-2xl font-medium text-ink">Pertenencia</h2>
           <div className="mt-5">
             <Share rows={[
               { label: 'Maquila', value: Number(k.maquila_qq), text: `${qty(k.maquila_qq, 3)} qq`, className: 'bg-gold' },
-              { label: 'Propio', value: Number(k.propio_qq), text: `${qty(k.propio_qq, 3)} qq`, className: 'bg-pine' },
+              { label: 'Propio', value: Number(k.propio_qq), text: `${qty(k.propio_qq, 3)} qq`, className: 'bg-ink' },
             ]} />
           </div>
-          <h2 className="mt-8 text-xl font-bold text-gray-900">Existencia ahora</h2>
+          <h2 className="mt-8 font-display text-2xl font-medium text-ink">Existencia ahora</h2>
           <p className="mt-1 text-sm text-gray-500">{qty(data.stock.available_qq, 3)} qq disponibles al consultar.</p>
           <div className="mt-4">
             <Share rows={data.stages.map((stage) => ({
               label: STAGES[stage.stage] || stage.stage,
               value: Number(stage.available_qq),
               text: `${qty(stage.available_qq, 3)} qq`,
-              className: 'bg-pine',
+              className: 'bg-ink',
             }))} />
           </div>
         </article>
@@ -174,7 +175,7 @@ function Report({ data }) {
 
       <section className="grid gap-4 lg:grid-cols-2">
         <div>
-          <h2 className="mb-3 text-xl font-bold text-gray-900">Variedades</h2>
+          <h2 className="mb-3 font-display text-2xl font-medium text-ink">Variedades</h2>
           <Table
             rowKey="name"
             columns={[
@@ -186,7 +187,7 @@ function Report({ data }) {
           />
         </div>
         <div>
-          <h2 className="mb-3 text-xl font-bold text-gray-900">Clientes</h2>
+          <h2 className="mb-3 font-display text-2xl font-medium text-ink">Clientes</h2>
           <Table
             rowKey="name"
             columns={[

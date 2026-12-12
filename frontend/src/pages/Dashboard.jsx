@@ -34,10 +34,10 @@ function todayLabel() {
 
 function Metric({ label, value, detail, alert = false }) {
   return (
-    <article className={`rounded-lg bg-white p-5 shadow-md ${alert ? 'border-t-4 border-red-600' : 'border-t-4 border-pine'}`}>
-      <p className="text-sm font-medium text-gray-500">{label}</p>
-      <p className="mt-2 text-3xl font-extrabold tracking-tight text-gray-900 tabular-nums">{value}</p>
-      <p className="mt-2 text-sm text-gray-500">{detail}</p>
+    <article className={`card ${alert ? 'ring-1 ring-red-200' : ''}`}>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">{label}</p>
+      <p className="mt-2 font-display text-3xl font-medium tracking-tight text-ink tabular-nums">{value}</p>
+      <p className="mt-2 text-sm text-muted">{detail}</p>
     </article>
   );
 }
@@ -57,7 +57,7 @@ function IntakeChart({ points }) {
         const y = height - barHeight;
         return (
           <g key={point.label}>
-            <rect x={x} y={y} width={barWidth} height={Math.max(barHeight, value > 0 ? 4 : 0)} rx="4" className="fill-pine" />
+            <rect x={x} y={y} width={barWidth} height={Math.max(barHeight, value > 0 ? 4 : 0)} rx="4" className="fill-ink" />
             <text x={x + barWidth / 2} y={height + 18} textAnchor="middle" className="fill-gray-500 text-[11px]">{point.label}</text>
           </g>
         );
@@ -101,8 +101,9 @@ export function Dashboard() {
     <div className="mx-auto max-w-7xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-extrabold tracking-tight text-gray-900">Dashboard</h1>
-          <p className="mt-1 text-lg text-gray-600">{todayLabel()}. Operación de la tostaduría en este momento.</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold">Casa</p>
+          <h1 className="mt-1 font-display text-4xl font-medium tracking-tight text-ink">Tablero</h1>
+          <p className="mt-2 text-sm text-muted">{todayLabel()}. Operación de la tostaduría en este momento.</p>
         </div>
         <button type="button" className="btn-ghost" onClick={reload}>Actualizar</button>
       </header>
@@ -122,19 +123,19 @@ export function Dashboard() {
       </section>
 
       <section className="grid gap-4 lg:grid-cols-3">
-        <article className="rounded-lg bg-white p-6 shadow-md lg:col-span-2">
+        <article className="card lg:col-span-2">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-xl font-bold text-gray-900">Ingreso de café</h2>
-              <p className="text-sm text-gray-500">Quintales netos de los últimos 14 días</p>
+              <h2 className="font-display text-2xl font-medium text-ink">Ingreso de café</h2>
+              <p className="text-sm text-muted">Quintales netos de los últimos 14 días</p>
             </div>
-            <Link className="text-sm font-semibold text-pine" to="/ingreso">Registrar</Link>
+            <Link className="text-sm font-semibold text-ink" to="/ingreso">Registrar</Link>
           </div>
           <IntakeChart points={data.activity || []} />
         </article>
-        <article className="rounded-lg bg-white p-6 shadow-md">
-          <h2 className="text-xl font-bold text-gray-900">Existencia por etapa</h2>
-          <p className="mb-5 text-sm text-gray-500">Disponible para mover o vender</p>
+        <article className="card">
+          <h2 className="font-display text-2xl font-medium text-ink">Existencia por etapa</h2>
+          <p className="mb-5 text-sm text-muted">Disponible para mover o vender</p>
           <StageBars stages={stock.by_stage} />
           <div className="mt-6 grid grid-cols-2 gap-3 border-t border-gray-100 pt-4 text-sm">
             <div>
@@ -150,10 +151,10 @@ export function Dashboard() {
       </section>
 
       <section className="grid gap-4 lg:grid-cols-3">
-        <article className="rounded-lg bg-white p-6 shadow-md lg:col-span-2">
+        <article className="card lg:col-span-2">
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="text-xl font-bold text-gray-900">Últimos ingresos</h2>
-            <Link className="text-sm font-semibold text-pine" to="/inventario">Ver inventario</Link>
+            <h2 className="font-display text-2xl font-medium text-ink">Últimos ingresos</h2>
+            <Link className="text-sm font-semibold text-ink" to="/inventario">Ver inventario</Link>
           </div>
           <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm">
@@ -181,8 +182,8 @@ export function Dashboard() {
           </div>
         </article>
         <div className="space-y-4">
-          <article className="rounded-lg bg-white p-6 shadow-md">
-            <h2 className="text-xl font-bold text-gray-900">Este mes</h2>
+          <article className="card">
+            <h2 className="font-display text-2xl font-medium text-ink">Este mes</h2>
             <dl className="mt-4 space-y-3 text-sm">
               <div className="flex justify-between gap-3"><dt className="text-gray-500">Tostados</dt><dd className="font-semibold tabular-nums">{data.month_roasts}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-gray-500">Rendimiento medio</dt><dd className="font-semibold tabular-nums">{qty(data.month_yield, 1)} %</dd></div>
@@ -190,8 +191,8 @@ export function Dashboard() {
               <div className="flex justify-between gap-3"><dt className="text-gray-500">Neto acumulado</dt><dd className="font-semibold tabular-nums">{qty(stock.net_qq, 3)} qq</dd></div>
             </dl>
           </article>
-          <article className="rounded-lg bg-white p-6 shadow-md">
-            <h2 className="text-xl font-bold text-gray-900">Plazos</h2>
+          <article className="card">
+            <h2 className="font-display text-2xl font-medium text-ink">Plazos</h2>
             {data.formula_alerts.length ? (
               <ul className="mt-3 divide-y divide-gray-100">
                 {data.formula_alerts.map((formula) => (

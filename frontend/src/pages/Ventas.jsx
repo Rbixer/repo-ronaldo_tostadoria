@@ -99,16 +99,16 @@ export function Ventas({ notify }) {
   return (
     <Page eyebrow="Comercial" title="Orden de venta" description="Elija el cliente, el café disponible y la forma de empaque. La orden descuenta el inventario.">
       <article className="card overflow-hidden">
-        <header className="-mx-5 -mt-5 mb-5 border-b border-gold/30 bg-pine px-5 py-5 text-white">
+        <header className="-mx-5 -mt-5 mb-5 border-b border-gold/30 bg-ink px-5 py-5 text-white">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-gold">Creativa Coffee Roasters</p>
-              <h2 className="mt-2 text-4xl font-medium tracking-tight">Orden de venta</h2>
+              <h2 className="mt-2 font-display text-4xl font-medium tracking-tight">Orden de venta</h2>
               <p className="mt-1 text-sm text-white/70">Borrador. El inventario se descuenta al generar.</p>
             </div>
             <div className="min-w-[9.5rem] rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-right">
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold">Total</p>
-              <p className="mt-1 text-4xl font-medium tabular-nums tracking-tight">{money(draftTotal)}</p>
+              <p className="mt-1 font-display text-4xl font-medium tabular-nums tracking-tight">{money(draftTotal)}</p>
               {unpriced && <p className="mt-1 text-xs text-white/70">Falta precio en alguna línea.</p>}
             </div>
           </div>
@@ -142,7 +142,7 @@ export function Ventas({ notify }) {
               {filteredClients.slice(0, 6).map((client) => {
                 const selected = String(clientId) === String(client.id);
                 return (
-                  <button type="button" key={client.id} className={`rounded-xl border px-4 py-3 text-left ${selected ? 'border-pine bg-pine text-white' : 'border-edge bg-canvas hover:bg-white'}`} onClick={() => setClientId(client.id)}>
+                  <button type="button" key={client.id} className={`rounded-xl border px-4 py-3 text-left ${selected ? 'border-ink bg-ink text-white' : 'border-edge bg-canvas hover:bg-white'}`} onClick={() => setClientId(client.id)}>
                     <span className="block text-sm font-medium">{client.name}</span>
                     <span className={`block text-xs ${selected ? 'text-white/75' : 'text-muted'}`}>{client.phone || 'Sin teléfono'} · {client.nit || 'Sin NIT'}</span>
                   </button>

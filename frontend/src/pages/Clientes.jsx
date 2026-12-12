@@ -67,7 +67,7 @@ export function Clientes({ notify }) {
           columns={[
             { key: 'name', header: 'Cliente', render: (row) => (
               <span className="block">
-                <Link className="block font-medium text-ink underline decoration-gold/50 underline-offset-4 hover:text-pine" to={`/clientes/${row.id}`}>{row.name}</Link>
+                <Link className="block font-medium text-ink underline decoration-gold/50 underline-offset-4 hover:text-ink" to={`/clientes/${row.id}`}>{row.name}</Link>
                 {row.address && <span className="mt-0.5 block max-w-xs text-xs leading-5 text-muted">{row.address}</span>}
               </span>
             ) },

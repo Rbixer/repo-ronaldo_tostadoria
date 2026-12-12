@@ -93,7 +93,7 @@ export function Planillas({ notify }) {
               {employees.data.map((person) => (
                 <li key={person.id} className="flex items-center justify-between gap-3 py-3">
                   <div>
-                    <Link className="font-medium text-ink underline decoration-gold/50 underline-offset-4 hover:text-pine" to={`/planillas/${person.id}`}>{person.first_name} {person.last_name}</Link>
+                    <Link className="font-medium text-ink underline decoration-gold/50 underline-offset-4 hover:text-ink" to={`/planillas/${person.id}`}>{person.first_name} {person.last_name}</Link>
                     <p className="mt-0.5 text-xs text-muted">{person.dpi}</p>
                   </div>
                   <span className="text-sm tabular-nums text-muted">{money(person.base_salary)}</span>
@@ -121,7 +121,7 @@ export function Planillas({ notify }) {
       </div>
       <ErrorText>{error}</ErrorText>
       {preview && (
-        <article className="overflow-hidden rounded-2xl border border-pine bg-pine shadow-card">
+        <article className="overflow-hidden rounded-2xl border border-ink bg-ink shadow-card">
           <div className="h-0.5 bg-gold" aria-hidden="true" />
           <div className="grid gap-6 p-6 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] md:items-center md:p-8">
             <div>
@@ -148,7 +148,7 @@ export function Planillas({ notify }) {
           { key: 'hours', header: 'Horas extra', render: (row) => qty(row.overtime_hours, 2) },
           { key: 'gross', header: 'Devengado', render: (row) => money(row.gross_amount) },
           { key: 'igss', header: 'IGSS', render: (row) => money(row.igss_laboral) },
-          { key: 'net', header: 'Líquido', render: (row) => <span className="font-semibold tabular-nums text-pine">{money(row.net_amount)}</span> },
+          { key: 'net', header: 'Líquido', render: (row) => <span className="font-semibold tabular-nums text-ink">{money(row.net_amount)}</span> },
         ]}
         rows={payroll.data || []}
       />

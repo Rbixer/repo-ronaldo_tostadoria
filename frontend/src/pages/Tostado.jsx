@@ -76,7 +76,7 @@ export function Tostado({ notify }) {
           </Section>
         </div>
         <Section title="Merma" hint="Pérdida de peso y rendimiento de este batch." className="lg:sticky lg:top-6">
-          <div className="overflow-hidden rounded-xl bg-pine text-white">
+          <div className="overflow-hidden rounded-xl bg-ink text-white">
             <div className="px-5 pb-5 pt-6">
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">Pérdida de peso</p>
               <p className="mt-3 text-5xl font-semibold leading-none tracking-tight tabular-nums">{roastMath ? qty(roastMath.loss, 3) : '—'}</p>
@@ -110,7 +110,7 @@ export function Tostado({ notify }) {
             { key: 'from', header: 'Origen', render: (row) => row.source_code },
             { key: 'to', header: 'Tostado', render: (row) => row.output_code },
             { key: 'out', header: 'Peso', render: (row) => <span className="tabular-nums">{qty(row.weight_out_lb, 3)} lb · {qty(row.weight_out_qq, 3)} qq</span> },
-            { key: 'yield', header: 'Rendimiento', render: (row) => <span className="font-medium tabular-nums text-pine">{qty(row.yield_percent, 2)} %</span> },
+            { key: 'yield', header: 'Rendimiento', render: (row) => <span className="font-medium tabular-nums text-ink">{qty(row.yield_percent, 2)} %</span> },
           ]}
           rows={roasts.data || []}
         />
