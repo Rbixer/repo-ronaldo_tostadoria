@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScalePanel } from '../components/ScalePanel';
+import { ScaleReadout } from '../components/ScalePanel';
 import { DownloadButtons, ErrorText, Field, Page, Section, Table } from '../components/ui';
 import { api, downloadFile } from '../lib/api';
 import { optionalNumber, qty, requiredNumber, toNumber, when } from '../lib/format';
@@ -97,7 +97,7 @@ export function Tostado({ notify }) {
           </div>
         </Section>
       </form>
-      <ScalePanel captureLabel="Usar como peso tostado" onCapture={(weight) => { setForm((current) => ({ ...current, weight_out_lb: String(weight) })); notify('Peso tostado tomado de la báscula.'); }} />
+      <ScaleReadout captureLabel="Usar como peso tostado" onCapture={(weight) => { setForm((current) => ({ ...current, weight_out_lb: String(weight) })); notify('Peso tostado tomado de la báscula.'); }} />
       <div className="space-y-3">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">Registro</p>

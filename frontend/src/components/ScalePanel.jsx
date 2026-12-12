@@ -1,60 +1,137 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { qty } from '../lib/format';
-import { closeWebSerial, openWebSerial, webSerialSupported } from '../scale/webSerial';
+import { useFetch } from '../lib/useFetch';
+import { closeWebSerial, openWebSerial, webSerialSnapshot, webSerialSupported } from '../scale/webSerial';
 
-export function ScalePanel({ onCapture, captureLabel = 'Usar este peso' }) {
-  const [mode, setMode] = useState('simulator');
-  const [portPath, setPortPath] = useState('');
-  const [baudRate, setBaudRate] = useState(9600);
-  const [unit, setUnit] = useState('lb');
+const MODES = [
+  ['simulator', 'Simulador'],
+  ['agent', 'Agente COM'],
+  ['webserial', 'Web Serial'],
+];
+
+export function ScaleReadout({ onCapture, captureLabel = 'Usar este peso' }) {
+  const settings = useFetch('/api/settings');
+  const mode = settings.data?.scale_mode || 'simulator';
   const [weight, setWeight] = useState(null);
-  const [message, setMessage] = useState('La báscula está desconectada.');
+  const [message, setMessage] = useState('Leyendo la báscula…');
+
+  useEffect(() => {
+    let stop = false;
+    async function tick() {
+      try {
+        if (mode === 'webserial') {
+          const state = webSerialSnapshot();
+          if (!stop) {
+            setWeight(state.connected ? state.weightLb : null);
+            setMessage(state.message);
+          }
+          return;
+        }
+        const state = await api.get('/api/scale/status');
+        if (stop) return;
+        if (state.connected) {
+          setWeight(state.weightLb);
+          setMessage(state.message);
+        } else {
+          setWeight(null);
+          setMessage(state.message || 'La báscula no está conectada.');
+        }
+      } catch {
+        if (!stop) setMessage('No se pudo leer la báscula.');
+      }
+    }
+    tick();
+    const timer = setInterval(tick, 800);
+    return () => {
+      stop = true;
+      clearInterval(timer);
+    };
+  }, [mode]);
+
+  const modeLabel = MODES.find(([value]) => value === mode)?.[1] || 'Báscula';
+
+  return (
+    <div className="card flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">Peso en vivo · {modeLabel}</p>
+        <p className="mt-1 text-4xl font-semibold tabular-nums tracking-tight text-ink">
+          {weight == null ? '—' : qty(weight, 3)}
+          <span className="ml-2 text-base font-medium text-muted">lb</span>
+        </p>
+        <p className="mt-1 text-sm text-muted">{message}</p>
+      </div>
+      <button className="btn-primary" type="button" disabled={weight == null} onClick={() => onCapture(weight)}>{captureLabel}</button>
+    </div>
+  );
+}
+
+export function ScaleSetup({ notify }) {
+  const settings = useFetch('/api/settings');
+  const [form, setForm] = useState(null);
   const [ports, setPorts] = useState([]);
+  const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!settings.data) return;
+    setForm({
+      scale_mode: settings.data.scale_mode || 'simulator',
+      scale_port: settings.data.scale_port || '',
+      scale_baud: settings.data.scale_baud || 9600,
+      scale_unit: settings.data.scale_unit || 'lb',
+    });
+  }, [settings.data]);
 
   useEffect(() => {
     api.get('/api/scale/ports').then((data) => setPorts(data.ports || [])).catch(() => setPorts([]));
-    return () => {
-      closeWebSerial();
-    };
   }, []);
 
   useEffect(() => {
-    if (mode === 'webserial') return undefined;
+    if (!form) return undefined;
     const timer = setInterval(() => {
-      api.get('/api/scale/status').then((state) => {
-        if (state.connected && state.mode === mode) {
-          setWeight(state.weightLb);
-          setMessage(state.message);
-        }
-      }).catch(() => {});
-    }, 800);
+      if (form.scale_mode === 'webserial') {
+        setStatus(webSerialSnapshot().message);
+        return;
+      }
+      api.get('/api/scale/status').then((state) => setStatus(state.message)).catch(() => {});
+    }, 1000);
     return () => clearInterval(timer);
-  }, [mode]);
+  }, [form?.scale_mode]);
 
-  async function connect(event) {
+  async function save(event) {
     event.preventDefault();
     setBusy(true);
+    setError('');
     try {
-      if (mode === 'webserial') {
+      await api.patch('/api/settings', {
+        scale_mode: form.scale_mode,
+        scale_port: form.scale_port,
+        scale_baud: Number(form.scale_baud),
+        scale_unit: form.scale_unit,
+      });
+      if (form.scale_mode === 'webserial') {
         await openWebSerial({
-          baudRate,
-          unit,
-          onReading: (reading) => {
-            setWeight(reading.weightLb);
-            setMessage(`Web Serial activo. Trama: ${reading.raw}`);
-          },
-          onError: (error) => setMessage(error.message),
+          baudRate: form.scale_baud,
+          unit: form.scale_unit,
+          onError: (err) => setStatus(err.message),
         });
-        setMessage('Puerto concedido por el navegador. Esperando tramas de la báscula.');
+        setStatus(webSerialSnapshot().message);
       } else {
-        const state = await api.post('/api/scale/connect', { mode, portPath, baudRate: Number(baudRate), unit });
-        setWeight(state.weightLb);
-        setMessage(state.message);
+        await closeWebSerial();
+        const state = await api.post('/api/scale/connect', {
+          mode: form.scale_mode,
+          portPath: form.scale_port,
+          baudRate: Number(form.scale_baud),
+          unit: form.scale_unit,
+        });
+        setStatus(state.message);
       }
-    } catch (error) {
-      setMessage(error.message);
+      settings.reload();
+      notify('Báscula configurada.');
+    } catch (err) {
+      setError(err.message);
     } finally {
       setBusy(false);
     }
@@ -63,73 +140,51 @@ export function ScalePanel({ onCapture, captureLabel = 'Usar este peso' }) {
   async function disconnect() {
     await closeWebSerial();
     const state = await api.post('/api/scale/disconnect').catch(() => null);
-    setWeight(null);
-    setMessage(state?.message || 'Báscula desconectada.');
+    setStatus(state?.message || 'Báscula desconectada.');
   }
 
-  const modes = [
-    ['simulator', 'Simulador'],
-    ['agent', 'Agente COM'],
-    ['webserial', `Web Serial${webSerialSupported() ? '' : ' (no disponible)'}`],
-  ];
-  const activeMode = modes.find(([value]) => value === mode)?.[1] || '';
+  if (!form) return null;
 
   return (
-    <div className="card overflow-hidden !p-0">
-      <div className="relative bg-pine px-6 py-7 text-white sm:px-8">
-        <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold to-transparent" aria-hidden="true" />
-        <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-cream">Peso en vivo</p>
-            <p className="mt-2 text-sm text-white/70">{activeMode}</p>
-          </div>
-          <div className="sm:text-right">
-            <p className="text-[clamp(3.25rem,7vw,4.75rem)] font-semibold leading-none tracking-tight tabular-nums">
-              {weight == null ? '—' : qty(weight, 3)}
-            </p>
-            <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-cream/80">lb</p>
-          </div>
-        </div>
-        <p className="mt-6 break-words border-t border-white/10 pt-4 text-sm leading-6 text-white/70">{message}</p>
+    <form className="card" onSubmit={save}>
+      <div className="border-b border-edge pb-5">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-gold">Báscula</p>
+        <h2 className="mt-2 text-lg font-semibold tracking-tight text-ink">Conexión de la pesa</h2>
+        <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">
+          El puerto, los baudios y el modo se definen aquí. Ingreso y tostado solo leen el peso que queda conectado.
+        </p>
       </div>
-      <div className="space-y-5 bg-[#fbf6ee] p-5 sm:p-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-xl">
-            <h2 className="text-3xl font-medium tracking-tight text-ink">Báscula</h2>
-            <p className="mt-1 text-sm leading-6 text-muted">
-              Simulador para practicar, Web Serial en Chrome o Edge, o el agente COM si la pesa está en esta computadora.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Modo de báscula">
-            {modes.map(([value, label]) => (
-              <button key={value} type="button" className={mode === value ? 'btn-primary' : 'btn-ghost'} onClick={() => setMode(value)}>{label}</button>
-            ))}
-          </div>
-        </div>
-        <form className="grid gap-3 md:grid-cols-4" onSubmit={connect}>
-          <label className="block md:col-span-2">
-            <span className="label">Puerto</span>
-            <input className="field tabular-nums" list="scale-ports" value={portPath} onChange={(event) => setPortPath(event.target.value)} placeholder="COM3 o /dev/tty.usbserial" disabled={mode !== 'agent'} />
-            <datalist id="scale-ports">{ports.map((port) => <option key={port.path} value={port.path} />)}</datalist>
-          </label>
-          <label>
-            <span className="label">Baudios</span>
-            <input className="field tabular-nums" value={baudRate} onChange={(event) => setBaudRate(event.target.value)} />
-          </label>
-          <label>
-            <span className="label">Unidad de la pesa</span>
-            <select className="field" value={unit} onChange={(event) => setUnit(event.target.value)}>
-              <option value="lb">Libras</option>
-              <option value="kg">Kilogramos</option>
-            </select>
-          </label>
-          <div className="flex flex-wrap gap-2 md:col-span-4">
-            <button className="btn-gold" disabled={busy} type="submit">{busy ? 'Conectando…' : 'Conectar'}</button>
-            <button className="btn-ghost" type="button" onClick={disconnect}>Desconectar</button>
-            <button className="btn-primary" type="button" disabled={weight == null} onClick={() => onCapture(weight)}>{captureLabel}</button>
-          </div>
-        </form>
+      <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Modo de báscula">
+        {MODES.map(([value, label]) => (
+          <button key={value} type="button" className={form.scale_mode === value ? 'btn-primary' : 'btn-ghost'} onClick={() => setForm({ ...form, scale_mode: value })}>
+            {label}{value === 'webserial' && !webSerialSupported() ? ' (no disponible)' : ''}
+          </button>
+        ))}
       </div>
-    </div>
+      <div className="mt-5 grid gap-4 md:grid-cols-3">
+        <label className="block md:col-span-1">
+          <span className="label">Puerto</span>
+          <input className="field tabular-nums" list="scale-ports" value={form.scale_port} onChange={(event) => setForm({ ...form, scale_port: event.target.value })} placeholder="COM3 o /dev/ttyUSB0" disabled={form.scale_mode !== 'agent'} />
+          <datalist id="scale-ports">{ports.map((port) => <option key={port.path} value={port.path} />)}</datalist>
+        </label>
+        <label>
+          <span className="label">Baudios</span>
+          <input className="field tabular-nums" value={form.scale_baud} onChange={(event) => setForm({ ...form, scale_baud: event.target.value })} />
+        </label>
+        <label>
+          <span className="label">Unidad de la pesa</span>
+          <select className="field" value={form.scale_unit} onChange={(event) => setForm({ ...form, scale_unit: event.target.value })}>
+            <option value="lb">Libras</option>
+            <option value="kg">Kilogramos</option>
+          </select>
+        </label>
+      </div>
+      {status && <p className="mt-4 text-sm text-muted">{status}</p>}
+      {error && <p className="mt-3 text-sm text-red-700">{error}</p>}
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
+        <button className="btn-ghost" type="button" onClick={disconnect}>Desconectar</button>
+        <button className="btn-primary" disabled={busy} type="submit">{busy ? 'Conectando…' : 'Guardar y conectar'}</button>
+      </div>
+    </form>
   );
 }

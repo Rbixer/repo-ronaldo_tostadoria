@@ -3,6 +3,19 @@ import { parseScaleChunk } from './parse.js';
 let port = null;
 let reader = null;
 let reading = false;
+const snapshot = {
+  connected: false,
+  weightLb: null,
+  message: 'Web Serial desconectado.',
+};
+
+function publish(partial) {
+  Object.assign(snapshot, partial);
+}
+
+export function webSerialSnapshot() {
+  return { ...snapshot, connected: Boolean(port) && reading };
+}
 
 export function webSerialSupported() {
   return typeof navigator !== 'undefined' && 'serial' in navigator;
@@ -29,13 +42,16 @@ export async function openWebSerial({ baudRate = 9600, unit = 'lb', onReading, o
         buffer = lines.pop() ?? '';
         for (const line of lines) {
           const parsed = parseScaleChunk(line, unit);
-          if (parsed) onReading(parsed);
+          if (!parsed) continue;
+          publish({ weightLb: parsed.weightLb, message: `Web Serial activo. Trama: ${parsed.raw}` });
+          onReading?.(parsed);
         }
       }
     } catch (error) {
       if (reading) onError?.(error);
     }
   })();
+  publish({ connected: true, message: 'Puerto concedido por el navegador. Esperando tramas de la báscula.' });
   return port;
 }
 
@@ -53,4 +69,5 @@ export async function closeWebSerial() {
     /* sin puerto abierto */
   }
   port = null;
+  publish({ connected: false, weightLb: null, message: 'Web Serial desconectado.' });
 }

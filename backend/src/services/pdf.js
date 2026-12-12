@@ -7,14 +7,14 @@ const assets = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../as
 const logoPath = path.join(assets, 'logo-green.png');
 
 const GREEN = '#1E3527';
+const SAGE = '#E7F0E8';
 const GOLD = '#B8924C';
-const CREAM = '#EDDAB2';
 const INK = '#2D190F';
 const MUTED = '#6A6A44';
 const LINE = '#E5D8C4';
 const ZEBRA = '#F7F3EA';
 const LABEL = '#F3EEE4';
-const PAPER = '#FFFCF8';
+const PAPER = '#FFFFFF';
 const MARGIN = 36;
 const DATE_KEYS = new Set(['fecha', 'limite', 'recibido']);
 const MEASURE_KEYS = new Set(['rendimiento', 'humedad', 'calidad', 'catacion', 'horas']);
@@ -92,12 +92,6 @@ function fitWidths(preferred, columns, usable) {
   return snap(preferred, usable);
 }
 
-function pickLayout(preferred) {
-  const portrait = 612 - MARGIN * 2;
-  const sum = preferred.reduce((total, width) => total + width, 0);
-  return sum <= portrait * 1.06 ? 'portrait' : 'landscape';
-}
-
 function paintBackground(doc) {
   doc.save();
   doc.rect(0, 0, doc.page.width, doc.page.height).fill(PAPER);
@@ -107,22 +101,22 @@ function paintBackground(doc) {
 function paintHeader(doc, title, subtitle) {
   const width = doc.page.width;
   doc.save();
-  doc.rect(0, 0, width, 76).fill(GREEN);
-  doc.rect(0, 76, width, 3).fill(GOLD);
+  doc.rect(0, 0, width, 88).fill('#FFFFFF');
+  doc.rect(0, 88, width, 2.5).fill(GOLD);
   try {
-    doc.image(logoPath, MARGIN, 12, { height: 52 });
+    doc.image(logoPath, MARGIN, 14, { height: 60 });
   } catch {
-    doc.fillColor(CREAM).font('Helvetica-Bold').fontSize(13).text('CREATIVA', MARGIN, 30, { lineBreak: false });
+    doc.fillColor(GREEN).font('Helvetica-Bold').fontSize(13).text('CREATIVA', MARGIN, 36, { lineBreak: false });
   }
-  const titleWidth = Math.min(380, width - MARGIN - 200);
+  const titleWidth = Math.min(380, width - MARGIN - 220);
   const titleX = width - MARGIN - titleWidth;
-  doc.fillColor(CREAM).font('Helvetica-Bold').fontSize(16).text(title, titleX, 22, {
+  doc.fillColor(GREEN).font('Helvetica-Bold').fontSize(16).text(title, titleX, 28, {
     width: titleWidth,
     align: 'right',
     lineBreak: false,
     ellipsis: true,
   });
-  doc.font('Helvetica').fontSize(9).fillColor('#D9C7A6').text(subtitle || 'Creativa Coffee Roasters', titleX, 44, {
+  doc.font('Helvetica').fontSize(9).fillColor(MUTED).text(subtitle || 'Creativa Coffee Roasters', titleX, 50, {
     width: titleWidth,
     align: 'right',
     lineBreak: false,
@@ -182,7 +176,7 @@ function drawMeta(doc, meta, startY, newPage) {
     const rowHeight = Math.max(24, valueHeight + 12);
     if (y + rowHeight > contentBottom(doc)) {
       newPage();
-      y = 96;
+      y = 108;
     }
     doc.save();
     doc.rect(MARGIN, y, labelWidth, rowHeight).fill(LABEL);
@@ -222,17 +216,17 @@ function drawTable(doc, columns, rows, startY, openPage) {
     const rowHeight = headerHeight();
     if (y + rowHeight > contentBottom(doc)) {
       openPage();
-      y = 96;
+      y = 108;
     }
     const top = y;
     doc.save();
-    doc.rect(MARGIN, top, width, rowHeight).fill(GREEN);
+    doc.rect(MARGIN, top, width, rowHeight).fill(SAGE);
     let x = MARGIN;
     columns.forEach((column, index) => {
       const align = isMeasure(column) ? 'right' : 'left';
       doc.font('Helvetica-Bold').fontSize(8);
       const textHeight = doc.heightOfString(column.header, { width: widths[index] - 14 });
-      doc.fillColor(CREAM).text(column.header, x + 7, top + (rowHeight - textHeight) / 2, {
+      doc.fillColor(GREEN).text(column.header, x + 7, top + (rowHeight - textHeight) / 2, {
         width: widths[index] - 14,
         height: textHeight + 1,
         align,
@@ -270,7 +264,7 @@ function drawTable(doc, columns, rows, startY, openPage) {
     const rowHeight = rowHeightFor(row);
     if (y + rowHeight > contentBottom(doc)) {
       openPage();
-      y = 96;
+      y = 108;
       paintHeaderRow();
     }
     const top = y;
@@ -305,7 +299,7 @@ function drawKpis(doc, kpis, startY, newPage) {
   for (let index = 0; index < kpis.length; index += perRow) {
     if (y + boxH > contentBottom(doc)) {
       newPage();
-      y = 96;
+      y = 108;
     }
     kpis.slice(index, index + perRow).forEach((item, offset) => {
       const x = MARGIN + offset * (boxW + gap);
@@ -334,13 +328,7 @@ export function buildPdf({ title, subtitle, meta = [], table, note, kpis = [], s
   return new Promise((resolve, reject) => {
     const columns = table?.columns || [];
     const rows = table?.rows || [];
-    const probe = new PDFDocument({ size: 'LETTER', margin: 0 });
-    probe.on('data', () => {});
-    const preferred = columns.length ? measureColumns(probe, columns, rows) : [];
-    const layout = preferred.length ? pickLayout(preferred) : 'portrait';
-    probe.end();
-
-    const doc = new PDFDocument({ size: 'LETTER', layout, margin: 0, bufferPages: true });
+    const doc = new PDFDocument({ size: 'LETTER', layout: 'landscape', margin: 0, bufferPages: true });
     const chunks = [];
     doc.on('data', (chunk) => chunks.push(chunk));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
@@ -356,7 +344,7 @@ export function buildPdf({ title, subtitle, meta = [], table, note, kpis = [], s
     };
 
     openPage();
-    let y = 90;
+    let y = 106;
     const count = rows.length === 1 ? '1 registro' : `${rows.length} registros`;
     const infoLabel = columns.length ? count : (sections.length ? 'Análisis del periodo' : 'Documento de operación');
     y = drawInfo(doc, y, width(), infoLabel);
@@ -371,7 +359,7 @@ export function buildPdf({ title, subtitle, meta = [], table, note, kpis = [], s
       for (const section of sections) {
         if (y + 46 > contentBottom(doc)) {
           continuePage();
-          y = 96;
+          y = 108;
         }
         doc.fillColor(INK).font('Helvetica-Bold').fontSize(12).text(section.title, MARGIN, y, {
           width: width(),

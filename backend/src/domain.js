@@ -574,7 +574,7 @@ function emptyToNull(value) {
 export async function listNamed(db, table) {
   const allowed = new Set(['varieties', 'process_types', 'packaging_types']);
   if (!allowed.has(table)) throw httpError(500, 'Catálogo no permitido.');
-  const { rows } = await db.query(`SELECT * FROM ${table} ORDER BY active DESC, name ASC`);
+  const { rows } = await db.query(`SELECT * FROM ${table} ORDER BY name ASC, id ASC`);
   return rows;
 }
 
@@ -837,6 +837,9 @@ export async function updateSettings(db, body) {
     qq_to_lb: pickNumber(body, 'qq_to_lb', current.qq_to_lb, 'Las libras por quintal'),
     delivery_hours: body.delivery_hours == null ? current.delivery_hours : asNumber(body.delivery_hours, 'Las horas de entrega'),
     scale_unit: body.scale_unit == null ? current.scale_unit : body.scale_unit,
+    scale_mode: body.scale_mode == null ? current.scale_mode || 'simulator' : body.scale_mode,
+    scale_port: body.scale_port === undefined ? current.scale_port : (String(body.scale_port || '').trim() || null),
+    scale_baud: body.scale_baud == null || body.scale_baud === '' ? Number(current.scale_baud || 9600) : asNumber(body.scale_baud, 'Los baudios'),
     igss_salary_cap: body.igss_salary_cap === '' || body.igss_salary_cap == null
       ? (body.igss_salary_cap === '' ? null : current.igss_salary_cap)
       : asNumber(body.igss_salary_cap, 'El techo del IGSS'),
@@ -848,15 +851,20 @@ export async function updateSettings(db, body) {
   if (next.qq_to_lb <= 0 || next.qq_to_lb > 1000) throw httpError(400, 'La equivalencia del quintal no es válida.');
   if (next.delivery_hours < 1 || next.delivery_hours > 240) throw httpError(400, 'El plazo de entrega debe estar entre 1 y 240 horas.');
   if (!['lb', 'kg'].includes(next.scale_unit)) throw httpError(400, 'La unidad de la báscula debe ser lb o kg.');
+  if (!['simulator', 'agent', 'webserial'].includes(next.scale_mode)) throw httpError(400, 'El modo de la báscula no es válido.');
+  if (next.scale_baud < 300 || next.scale_baud > 256000) throw httpError(400, 'Los baudios deben estar entre 300 y 256000.');
+  if (next.scale_port && next.scale_port.length > 80) throw httpError(400, 'El puerto de la báscula es demasiado largo.');
   if (next.igss_salary_cap != null && next.igss_salary_cap <= 0) throw httpError(400, 'El techo del IGSS debe ser mayor a cero.');
   const { rows } = await db.query(
     `UPDATE app_settings SET
       igss_laboral_rate=$1, igss_patronal_rate=$2, igss_salary_cap=$3, overtime_multiplier=$4,
-      hours_per_month=$5, qq_to_lb=$6, delivery_hours=$7, scale_unit=$8
+      hours_per_month=$5, qq_to_lb=$6, delivery_hours=$7, scale_unit=$8,
+      scale_mode=$9, scale_port=$10, scale_baud=$11
      WHERE id = 1 RETURNING *`,
     [
       next.igss_laboral_rate, next.igss_patronal_rate, next.igss_salary_cap, next.overtime_multiplier,
       next.hours_per_month, next.qq_to_lb, next.delivery_hours, next.scale_unit,
+      next.scale_mode, next.scale_port, next.scale_baud,
     ],
   );
   return rows[0];

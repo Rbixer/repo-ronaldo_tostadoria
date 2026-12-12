@@ -34,5 +34,12 @@ export async function prepareDatabase({ reset = false } = {}) {
       END IF;
     END $$;
   `);
+  await db.query(`
+    ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS scale_mode TEXT NOT NULL DEFAULT 'simulator';
+    ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS scale_port TEXT;
+    ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS scale_baud INTEGER NOT NULL DEFAULT 9600;
+    UPDATE app_settings SET scale_mode = 'simulator' WHERE scale_mode IS NULL OR scale_mode NOT IN ('simulator', 'agent', 'webserial');
+    UPDATE app_settings SET scale_baud = 9600 WHERE scale_baud IS NULL OR scale_baud < 300 OR scale_baud > 256000;
+  `);
   await seedDatabase(db, { demo: process.env.NODE_ENV !== 'test' });
 }

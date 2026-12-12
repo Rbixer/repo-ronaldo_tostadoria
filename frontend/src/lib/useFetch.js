@@ -6,7 +6,6 @@ export function useFetch(path) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const reload = useCallback(async () => {
-    setLoading(true);
     setError('');
     try {
       setData(await api.get(path));

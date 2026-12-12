@@ -18,8 +18,8 @@ function fillSheet(sheet, title, columns, rows) {
   columns.forEach((column, index) => {
     const cell = header.getCell(index + 1);
     cell.value = column.header;
-    cell.font = { name: 'Calibri', bold: true, color: { argb: 'FFEDDAB2' }, size: 10 };
-    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3527' } };
+    cell.font = { name: 'Calibri', bold: true, color: { argb: 'FF1E3527' }, size: 10 };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE7F0E8' } };
     cell.alignment = { vertical: 'middle', horizontal: numeric(column) ? 'right' : 'left', wrapText: true };
     cell.border = { bottom: { style: 'medium', color: { argb: 'FFB8924C' } } };
   });
@@ -54,7 +54,7 @@ function fillSheet(sheet, title, columns, rows) {
   }
   sheet.pageSetup = {
     paperSize: 1,
-    orientation: columns.length >= 8 ? 'landscape' : 'portrait',
+    orientation: 'landscape',
     fitToPage: true,
     fitToWidth: 1,
     fitToHeight: 0,

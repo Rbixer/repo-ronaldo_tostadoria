@@ -21,6 +21,9 @@ CREATE TABLE IF NOT EXISTS app_settings (
   qq_to_lb NUMERIC(8,2) NOT NULL DEFAULT 100,
   delivery_hours INT NOT NULL DEFAULT 48,
   scale_unit TEXT NOT NULL DEFAULT 'lb' CHECK (scale_unit IN ('lb', 'kg')),
+  scale_mode TEXT NOT NULL DEFAULT 'simulator' CHECK (scale_mode IN ('simulator', 'agent', 'webserial')),
+  scale_port TEXT,
+  scale_baud INTEGER NOT NULL DEFAULT 9600,
   company_name TEXT NOT NULL DEFAULT 'Creativa Coffee Roasters'
 );
 

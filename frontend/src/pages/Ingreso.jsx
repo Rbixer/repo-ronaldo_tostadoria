@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ScalePanel } from '../components/ScalePanel';
+import { ScaleReadout } from '../components/ScalePanel';
 import { Badge, DownloadButtons, ErrorText, Field, Modal, Page, Section, Table, ownershipTone } from '../components/ui';
 import { api, downloadFile } from '../lib/api';
 import { optionalNumber, qty, requiredNumber, toNumber, when } from '../lib/format';
@@ -189,7 +189,7 @@ export function Ingreso({ notify }) {
           </div>
         </Section>
       </form>
-      <ScalePanel captureLabel="Usar como peso bruto" onCapture={(weight) => { set('gross_lb', String(weight)); set('scale_source', 'com'); notify('Peso bruto tomado de la báscula.'); }} />
+      <ScaleReadout captureLabel="Usar como peso bruto" onCapture={(weight) => { set('gross_lb', String(weight)); set('scale_source', 'com'); notify('Peso bruto tomado de la báscula.'); }} />
       <div className="space-y-3">
         <div className="flex items-end justify-between gap-3">
           <h2 className="text-sm font-semibold text-ink">Ingresos registrados</h2>

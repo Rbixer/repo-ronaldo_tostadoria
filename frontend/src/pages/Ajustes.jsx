@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ScaleSetup } from '../components/ScalePanel';
 import { ErrorText, Field, Page } from '../components/ui';
 import { api } from '../lib/api';
 import { useFetch } from '../lib/useFetch';
@@ -22,7 +23,8 @@ export function Ajustes({ notify }) {
     event.preventDefault();
     setError('');
     try {
-      await api.patch('/api/settings', form);
+      const { scale_mode, scale_port, scale_baud, scale_unit, ...rules } = form;
+      await api.patch('/api/settings', rules);
       settings.reload();
       notify('Parámetros actualizados.');
     } catch (err) {
@@ -35,7 +37,7 @@ export function Ajustes({ notify }) {
     <Page
       eyebrow="Reglas"
       title="Ajustes"
-      description="Quintal, plazo de entrega, hora extra e IGSS se cambian aquí, sin tocar el código."
+      description="Quintal, plazo de entrega, hora extra, IGSS y la conexión de la báscula se cambian aquí."
     >
       <div className="space-y-8">
         <form className="card" onSubmit={save}>
@@ -81,12 +83,6 @@ export function Ajustes({ notify }) {
               <Field label="Horas máximas de entrega">
                 <input className="field" value={form.delivery_hours} onChange={(event) => setForm({ ...form, delivery_hours: event.target.value })} />
               </Field>
-              <Field label="Unidad preferida de báscula">
-                <select className="field" value={form.scale_unit} onChange={(event) => setForm({ ...form, scale_unit: event.target.value })}>
-                  <option value="lb">Libras</option>
-                  <option value="kg">Kilogramos</option>
-                </select>
-              </Field>
             </div>
           </div>
 
@@ -98,28 +94,7 @@ export function Ajustes({ notify }) {
           </div>
         </form>
 
-        <article className="card">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-muted">Báscula</p>
-          <h2 className="mt-2 text-lg font-semibold tracking-tight text-ink">Cómo se lee la báscula</h2>
-          <dl className="mt-2 divide-y divide-edge text-sm leading-6">
-            <div className="grid gap-1 py-4 sm:grid-cols-[9.5rem_1fr] sm:gap-6">
-              <dt className="font-medium text-ink">Simulador</dt>
-              <dd className="text-muted">El servidor inventa un peso estable para practicar y para las pruebas, sin hardware.</dd>
-            </div>
-            <div className="grid gap-1 py-4 sm:grid-cols-[9.5rem_1fr] sm:gap-6">
-              <dt className="font-medium text-ink">Web Serial</dt>
-              <dd className="text-muted">
-                Chrome o Edge piden el puerto al usuario. La lectura ocurre en el navegador y no depende de instalar controladores en el servidor. El código está aislado en <span className="text-ink">frontend/src/scale</span>.
-              </dd>
-            </div>
-            <div className="grid gap-1 py-4 sm:grid-cols-[9.5rem_1fr] sm:gap-6">
-              <dt className="font-medium text-ink">Agente COM</dt>
-              <dd className="text-muted">
-                El backend abre el puerto físico con el paquete opcional serialport. Sirve cuando la pesa está conectada a la misma máquina que ejecuta la API. También puede correrse aparte con <span className="text-ink">node backend/src/scale/standalone.js COM3 9600 lb</span>.
-              </dd>
-            </div>
-          </dl>
-        </article>
+        <ScaleSetup notify={notify} />
       </div>
     </Page>
   );

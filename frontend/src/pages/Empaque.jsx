@@ -63,7 +63,16 @@ export function Empaque({ notify }) {
             { key: 'name', header: 'Empaque', render: (row) => row.name },
             { key: 'cap', header: 'Capacidad', render: (row) => row.capacity_lb ? `${qty(row.capacity_lb, 2)} lb` : 'Variable' },
             { key: 'state', header: 'Estado', render: (row) => (
-              <button type="button" className="btn-ghost" onClick={async () => { await api.patch(`/api/packaging/${row.id}`, { active: !row.active }); data.reload(); }}>
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={async () => {
+                  const id = row.id;
+                  const active = !row.active;
+                  await api.patch(`/api/packaging/${id}`, { active });
+                  data.reload();
+                }}
+              >
                 {row.active ? 'Activo' : 'Inactivo'}
               </button>
             ) },
